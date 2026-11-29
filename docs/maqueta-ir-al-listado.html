@@ -3,11 +3,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block">
 <style>
-/* Maqueta: el cartel "Te quedaron N sin responder" con un botoncito en la esquina de cada recuadro que lleva a Listado › Pendientes › Pasados. */
+/* Maqueta de Alerta Ya tal como está hoy, con dos cambios: (1) botoncito "Reprogramar" en la esquina de cada recuadro sin responder, que lleva al Listado › Pasados; (2) en el Listado la fecha y hora nunca se cortan: si no entran, se deslizan. */
 :root{
   --fondo:#e8ebf2; --texto:#1f2a4a; --suave:#5b6585; --marco:#1b2340;
-  --azul:#16203a; --naranja:#e8a33d; --pantalla:#ffffff; --gris2:#f2f3f7; --linea:#c9ccd8;
-  --rojo:#c62828; --rosa:#fcecec; --verde:#2e7d32; --tinta:#1d1d23; --resalte:#fff4c2;
+  --azul:#2c3a66; --azulsuave:#dfe3f5; --naranja:#e8a33d; --pantalla:#ffffff;
+  --rojo:#c62828; --rosa:#fbeced; --verde:#2e7d32; --tinta:#1d1d23; --gris:#6a6f80;
+  --tarj:#f3f4fa; --resalte:#fff4c2;
   --font:"Roboto",system-ui,-apple-system,"Segoe UI",sans-serif;
   color-scheme:light;
 }
@@ -19,28 +20,46 @@ body{background:var(--fondo);color:var(--texto);font-family:var(--font);margin:0
 *{box-sizing:border-box}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 button:focus-visible{outline:2px solid var(--naranja);outline-offset:2px}
-.aviso{max-width:390px;width:100%;font-size:13.5px;line-height:1.4;color:var(--suave);text-align:center;margin:0;text-wrap:balance}
+.aviso{max-width:390px;width:100%;font-size:13.5px;line-height:1.45;color:var(--suave);margin:0}
 .aviso b{color:var(--texto)}
+.aviso ol{margin:4px 0 0;padding-left:20px}
 .reset{font-size:13px;color:var(--texto);border:1px solid var(--suave);border-radius:18px;padding:6px 14px}
-.marco{position:relative;width:min(390px,100%);flex:1 1 auto;min-height:600px;max-height:820px;border:8px solid var(--marco);border-radius:34px;overflow:hidden;background:var(--pantalla);box-shadow:0 12px 40px rgba(20,28,60,.25)}
+.marco{position:relative;width:min(390px,100%);flex:1 1 auto;min-height:620px;max-height:820px;border:8px solid var(--marco);border-radius:34px;overflow:hidden;background:var(--pantalla);box-shadow:0 12px 40px rgba(20,28,60,.25)}
 #tel{position:absolute;inset:0;display:flex;flex-direction:column;color:var(--tinta);font-size:15px}
 .ms{font-family:"Material Symbols Outlined";font-weight:normal;font-style:normal;font-size:24px;line-height:1;display:inline-block;white-space:nowrap;-webkit-font-smoothing:antialiased;user-select:none}
+.ms.f{font-variation-settings:'FILL' 1}
 
 .barra{flex:none;height:58px;background:var(--azul);color:#fff;display:flex;align-items:center;padding:0 8px}
-.barra .tit{flex:1;text-align:center;font-weight:700;font-size:24px;letter-spacing:.06em}
-.barra .hueco{width:40px}
-.cont{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px 14px 16px;position:relative}
+.barra .tit{flex:1;text-align:center;font-weight:700;font-size:25px;letter-spacing:.06em}
+.barra .mic{width:44px;height:44px;border-radius:50%;background:var(--naranja);display:grid;place-items:center;color:#fff}
+.barra .hueco{width:44px;display:grid;place-items:center}
+.cont{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 14px 12px;position:relative;display:flex;flex-direction:column}
 
-.nav{flex:none;display:grid;grid-template-columns:repeat(5,1fr);background:#eceef3;padding:8px 2px 10px}
-.nav button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:#3a3f52}
-.nav .pill{width:52px;height:32px;border-radius:16px;display:grid;place-items:center}
+.nav{flex:none;display:grid;grid-template-columns:1fr 1fr 1fr 9px 1fr 1fr;align-items:end;background:#eceef3;padding:8px 2px 10px}
+.nav .sep{width:1px;height:40px;background:#c5c9d6;justify-self:center;align-self:center}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:#3a3f52;position:relative;min-width:0}
+.nav .pill{width:52px;height:32px;border-radius:16px;display:grid;place-items:center;color:var(--azul)}
+.nav button[aria-current="page"] .pill{background:#c9d0e6;box-shadow:inset 0 0 0 1.5px #7d88ad}
 .nav button[aria-current="page"]{font-weight:700;color:var(--azul)}
-.nav button[aria-current="page"] .pill{background:#d8deef}
+.nav .notas{color:#c58a00}.nav .notas .pill{background:#f6ead0;color:#d99a00}
+.nav .tareas{color:#2e8b57}.nav .tareas .pill{background:#dcefe3;color:#2e8b57}
+.nav .badge{position:absolute;top:-6px;right:4px;min-width:20px;height:20px;border-radius:10px;background:#d32f2f;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 5px}
 
-/* Mensaje (fondo) */
-.grandes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.grandes div{height:64px;border-radius:32px;border:1px solid var(--linea);display:grid;place-items:center;font-weight:500;color:#555}
-.vacio{color:#777;text-align:center;margin-top:40px}
+/* Mensaje */
+.dosb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dosb button{height:46px;border-radius:23px;border:1px solid #888;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;min-width:0}
+.cartel{margin-top:14px;border:2px solid var(--rojo);background:var(--rosa);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;text-align:left;width:100%}
+.cartel .ms{color:var(--rojo)}
+.cartel b{display:block;color:var(--rojo);font-size:18px}
+.cartel span.n{flex:1;min-width:0}
+.campana{flex:1;display:grid;place-items:center;color:#e9e9ee}
+.campana .ms{font-size:96px}
+.micg{width:110px;height:110px;border-radius:50%;background:var(--naranja);color:#fff;display:grid;place-items:center;margin:0 auto;box-shadow:0 4px 10px rgba(0,0,0,.2)}
+.micg .ms{font-size:44px}
+.tocar{text-align:center;font-size:19px;margin:10px 0 12px}
+.escribir{display:flex;align-items:center;gap:8px}
+.escribir div{flex:1;height:52px;border-radius:26px;background:#e3e5ee;display:flex;align-items:center;justify-content:space-between;padding:0 16px;color:#555;font-size:18px}
+.escribir button{width:50px;height:50px;border-radius:50%;background:var(--azul);color:#fff;display:grid;place-items:center}
 
 /* hoja de abajo */
 .velo{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:5}
@@ -50,38 +69,53 @@ button:focus-visible{outline:2px solid var(--naranja);outline-offset:2px}
 .hoja .sub{margin:0 16px 12px;text-align:center;font-size:15px}
 .lista{overflow-y:auto;padding:0 14px;display:flex;flex-direction:column;gap:10px}
 .tarj{position:relative;border:2px solid var(--rojo);background:var(--rosa);border-radius:14px;padding:10px 12px}
-.tarj .t{font-size:17px;font-weight:600;padding-right:44px}
-.tarj .c{color:var(--rojo);font-size:14.5px;margin:3px 0 10px}
+.tarj .t{font-size:17px;font-weight:600;padding-right:46px}
+.tarj .c{color:var(--rojo);font-size:14.5px;margin:3px 0 10px;padding-right:46px}
 .tres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tres button{height:40px;border-radius:20px;border:1px solid #888;font-weight:500;color:var(--azul)}
 .tres .ok{background:var(--verde);border-color:var(--verde);color:#fff}
 /* EL BOTONCITO NUEVO */
-.ir{position:absolute;top:6px;right:6px;width:38px;height:38px;border-radius:50%;background:#fff;border:2px solid var(--azul);color:var(--azul);display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
-.ir .ms{font-size:21px}
-.ir.marca{animation:latido 1.6s ease-in-out 3}
-@keyframes latido{50%{box-shadow:0 0 0 7px rgba(232,163,61,.55)}}
-@media (prefers-reduced-motion:reduce){.ir.marca{animation:none}}
+.repro-esq{position:absolute;top:7px;right:7px;width:40px;height:40px;border-radius:50%;background:#fff;border:2px solid var(--azul);color:var(--azul);display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.repro-esq .ms{font-size:22px}
+.repro-esq.marca{animation:latido 1.6s ease-in-out 3}
+@keyframes latido{50%{box-shadow:0 0 0 7px rgba(232,163,61,.6)}}
 .despues{margin:12px 14px 0;height:46px;border-radius:23px;border:1px solid #888;color:var(--azul);font-weight:500}
 
 /* Listado */
-.solapas{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid #ddd;margin:-12px -14px 10px}
-.solapas div{text-align:center;padding:12px 0;font-weight:500;color:#666}
-.solapas .sel{color:var(--azul);border-bottom:3px solid var(--azul)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #888;border-radius:22px;overflow:hidden;margin-bottom:12px}
+.seg div{text-align:center;padding:9px 0;font-size:16px;border-left:1px solid #888}
+.seg div:first-child{border-left:0}
+.seg .sel{background:var(--azulsuave)}
+.busca{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.busca div{flex:1;height:52px;border-radius:26px;background:#e3e5ee;border:1px solid #777;display:flex;align-items:center;gap:12px;padding:0 16px;color:#555;font-size:18px}
 .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
-.chips div{text-align:center;border:1px solid #999;border-radius:18px;padding:7px 0;font-size:14px}
-.chips .sel{background:#ffdad6;border-color:var(--rojo);color:var(--rojo);font-weight:700}
-.rec{border:3px solid var(--rojo);background:var(--rosa);border-radius:12px;padding:10px 12px;margin-bottom:10px;transition:background .6s}
+.chips button{text-align:center;border:1px solid #bbb;border-radius:22px;padding:9px 0;font-size:15.5px}
+.chips .sel{background:var(--azulsuave);border-color:transparent;font-weight:700}
+.chips .sel.rojo{background:#ffdad6;color:var(--rojo)}
+.rec{display:flex;align-items:center;gap:8px;border:1px solid #c9ccd8;background:var(--tarj);border-radius:14px;padding:8px 8px 6px 10px;margin-bottom:10px;transition:background .8s,box-shadow .8s}
+.rec.venc{border:2.5px solid var(--rojo);background:var(--rosa)}
 .rec.brilla{background:var(--resalte);box-shadow:0 0 0 3px var(--naranja)}
-.rec .t{font-weight:600;font-size:16px}
-.rec .abajo{display:flex;align-items:center;gap:8px;margin-top:6px}
-.rec .cuando{flex:1;min-width:0;font-size:13.5px;color:var(--rojo)}
-.rec .repro{border:1px solid var(--azul);color:var(--azul);border-radius:16px;padding:5px 12px;font-size:13.5px;font-weight:500}
-.rec.listo{border-color:#c9ccd8;background:#fff}
-.rec.listo .cuando{color:#2c3a66}
+.rec .circ{width:22px;height:22px;border-radius:50%;border:2px solid #444;flex:none}
+.rec .der{flex:1;min-width:0}
+.rec .t{font-weight:600;font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec .abajo{display:flex;align-items:center;gap:6px;height:34px}
+.rec .ib{width:32px;height:32px;display:grid;place-items:center;flex:none;color:#333}
+.rec .ib .ms{font-size:21px}
+.rec .rp{display:flex;align-items:center;gap:4px;color:var(--azul);font-size:14px;flex:none;padding:0 4px}
+.rec .rp .ms{font-size:18px}
+/* LA FECHA QUE SE DESLIZA */
+.cuando{flex:1;min-width:0;overflow:hidden;white-space:nowrap;font-size:14px;color:var(--gris);position:relative}
+.rec.venc .cuando{color:var(--rojo)}
+.cuando span{display:inline-block;will-change:transform}
+.cuando.corre{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 6px,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 6px,#000 calc(100% - 10px),transparent)}
+.cuando.corre span{animation:corre var(--dur) linear infinite;padding-right:40px}
+@keyframes corre{0%,18%{transform:translateX(0)}100%{transform:translateX(var(--mover))}}
+@media (prefers-reduced-motion:reduce){.cuando.corre span{animation:none}.repro-esq.marca{animation:none}}
+.vacio{color:#777;text-align:center;margin-top:24px}
 
-/* editor */
+/* editor (el de siempre, resumido) */
 .editor{background:#fff;border-radius:22px 22px 0 0;width:100%;padding:16px}
-.editor h3{margin:0 0 10px;font-size:18px}
+.editor h3{margin:0 0 6px;font-size:18px}
 .editor label{display:block;font-size:13px;color:#555;margin:10px 0 6px}
 .dias{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .dias button{border:1px solid #aaa;border-radius:12px;padding:8px 0;font-size:13.5px}
@@ -91,75 +125,110 @@ button:focus-visible{outline:2px solid var(--naranja);outline-offset:2px}
 .dos button{height:44px;border-radius:22px;border:1px solid #888;font-weight:500}
 .dos .guardar{background:var(--azul);color:#fff;border-color:var(--azul)}
 .toast{position:absolute;left:12px;right:12px;bottom:84px;background:#2b2f3a;color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;z-index:9}
+.extra{font-size:12px;color:var(--suave);text-align:center;margin:-4px 0 0}
 </style>
 
-<p class="aviso">Maqueta para probar. <b>Tocá el botoncito azul</b> de la esquina de cada recuadro: te lleva al <b>Listado › Pasados</b> con ese recordatorio marcado, para reprogramarlo al día que quieras.</p>
+<div class="aviso"><b>Así queda</b> (todo lo demás sigue igual que ahora):
+<ol><li>Tocá el cartel rojo. En el recuadro, <b>arriba a la derecha</b>, está el botoncito nuevo de <b>Reprogramar</b>: te lleva al <b>Listado › Pasados</b>.</li>
+<li>En el Listado, la <b>fecha y hora no se cortan más</b>: si no entran, se van deslizando de derecha a izquierda y vuelven a empezar.</li></ol></div>
 <div class="marco"><div id="tel"></div></div>
 <button class="reset" id="reset" type="button">Volver a empezar</button>
 
 <script>
-const recs=[
-  {id:1,t:"Ir de Agrofenix",cuando:"viernes 27 de noviembre · 14:03 h",hora:"14:03"},
-  {id:2,t:"Comprar goma para la Master",cuando:"viernes 27 de noviembre · 15:39 h",hora:"15:39"},
+const base=[
+  {id:1,t:"Comer ñoquis",cuando:"Todos los meses, el día 29 · 12:30 h · próximo: martes 29 de diciembre · 12:30 h",hoy:true,venc:false,hora:"12:30"},
+  {id:2,t:"La palabra prueba",cuando:"hoy · 15:51 h · vencido",hoy:true,venc:true,hora:"15:51"},
+  {id:3,t:"Ir de Agrofenix",cuando:"viernes 27 de noviembre · 14:03 h · vencido",hoy:false,venc:true,hora:"14:03"},
 ];
-let st;
-function inicio(){st={vista:"mensaje",hoja:true,marcado:null,editando:null,toast:null,listos:{}};pintar()}
+let st,recs;
+function inicio(){recs=base.map(r=>({...r}));st={vista:"mensaje",hoja:false,filtro:"hoy",marcado:null,editando:null,dia:1,toast:null};pintar()}
 const tel=document.getElementById("tel");
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const vencidos=()=>recs.filter(r=>r.venc&&!r.listo);
 function nav(){
-  const t=[["chat","Mensaje","mensaje"],["calendar_month","Almanaque",""],["list_alt","Listado","listado"],["description","Notas",""],["checklist","Tareas",""]];
-  return `<nav class="nav">${t.map(([i,l,v])=>`<button type="button" data-tab="${v}" ${st.vista===v?'aria-current="page"':""}><span class="pill"><span class="ms">${i}</span></span>${l}</button>`).join("")}</nav>`;
+  const t=[["chat","Mensaje","mensaje",""],["calendar_month","Calend.","",""],["checklist","Listado","listado",""]];
+  const a=t.map(([i,l,v])=>`<button type="button" data-tab="${v}" ${st.vista===v?'aria-current="page"':""}><span class="pill"><span class="ms ${st.vista===v?"f":""}">${i}</span></span>${l}</button>`).join("");
+  return `<nav class="nav">${a}<span class="sep"></span><button type="button" class="notas"><span class="pill"><span class="ms">sticky_note_2</span></span>Notas</button><button type="button" class="tareas"><span class="pill"><span class="ms">check_circle</span></span><span class="badge">6</span>Tareas</button></nav>`;
+}
+function tarjetaListado(r){
+  const txt=r.listo?r.listo:r.cuando;
+  const venc=r.venc&&!r.listo;
+  return `<div class="rec ${venc?"venc":""} ${st.marcado===r.id&&venc?"brilla":""}" id="rec-${r.id}">
+    <span class="circ"></span>
+    <div class="der"><div class="t">${esc(r.t)}</div>
+      <div class="abajo"><div class="cuando"><span>${esc(txt)}</span></div>
+      ${venc?`<button class="rp" type="button" data-repro="${r.id}"><span class="ms">update</span>Reprogramar</button>`:`<button class="ib" type="button" aria-label="Editar"><span class="ms">edit</span></button>`}
+      <button class="ib" type="button" aria-label="Borrar"><span class="ms">delete</span></button></div></div></div>`;
 }
 function pintar(){
-  const pend=recs.filter(r=>!st.listos[r.id]);
+  const v=vencidos();
   let cuerpo="";
   if(st.vista==="mensaje"){
-    cuerpo=`<div class="grandes"><div>Cargar a mano</div><div>Libreta</div></div><p class="vacio">Tocá el micrófono y decime qué te recuerdo.</p>`;
+    cuerpo=`<div class="dosb"><button type="button"><span class="ms">history</span>Último recordatorio</button><button type="button"><span class="ms">edit_calendar</span>Cargar a mano</button></div>
+    ${v.length?`<button class="cartel" type="button" data-abrir><span class="ms f">notification_important</span><span class="n"><b>Te ${v.length===1?"quedó 1":"quedaron "+v.length} sin responder</b>${esc(v.map(r=>r.t).join(", "))}</span><span class="ms">chevron_right</span></button>`:""}
+    <div class="campana"><span class="ms f">notifications</span></div>
+    <div class="micg"><span class="ms">mic</span></div><p class="tocar">Tocá para hablar</p>
+    <div class="escribir"><div>O escribilo acá…<span class="ms">mic</span></div><button type="button" aria-label="Enviar"><span class="ms">send</span></button></div>`;
   }else{
-    cuerpo=`<div class="solapas"><div class="sel">Pendientes</div><div>Hechos</div><div>Todos</div></div>
-    <div class="chips"><div class="sel">Pasados (${pend.length})</div><div>Hoy</div><div>Todos</div></div>
-    ${recs.map(r=>{const l=st.listos[r.id];return `<div class="rec ${l?"listo":""} ${st.marcado===r.id&&!l?"brilla":""}" id="rec-${r.id}">
-      <div class="t">${esc(r.t)}</div>
-      <div class="abajo"><span class="cuando">${l?"Te aviso "+l:esc(r.cuando)+" · vencido"}</span>${l?"":`<button class="repro" type="button" data-repro="${r.id}">Reprogramar</button>`}</div></div>`}).join("")}`;
+    const lista=recs.filter(r=>!r.listo||true).filter(r=>st.filtro==="pas"?(r.venc&&!r.listo):st.filtro==="hoy"?r.hoy:true);
+    cuerpo=`<div class="seg"><div class="sel">Pendientes</div><div>Hechos</div><div>Todos</div></div>
+    <div class="busca"><div><span class="ms">search</span>Buscar…</div><span class="ms">checklist_rtl</span></div>
+    <div class="chips"><button type="button" data-f="pas" class="${st.filtro==="pas"?"sel rojo":""}">Pasados (${v.length})</button><button type="button" data-f="hoy" class="${st.filtro==="hoy"?"sel":""}">Hoy (${recs.filter(r=>r.hoy).length})</button><button type="button" data-f="tod" class="${st.filtro==="tod"?"sel":""}">Todos (${recs.length})</button></div>
+    ${lista.length?lista.map(tarjetaListado).join(""):`<p class="vacio">No quedó nada pasado. ¡Bien!</p>`}`;
   }
   let hoja="";
-  if(st.hoja&&st.vista==="mensaje"&&pend.length){
+  if(st.hoja&&st.vista==="mensaje"&&v.length){
     hoja=`<div class="velo"><div class="hoja"><div class="agarre"></div>
-    <h2>Te ${pend.length===1?"quedó 1":"quedaron "+pend.length} sin responder</h2>
+    <h2>Te ${v.length===1?"quedó 1":"quedaron "+v.length} sin responder</h2>
     <p class="sub">Ya pasó la hora y no tocaste nada. ¿Qué hacemos?</p>
-    <div class="lista">${pend.map(r=>`<div class="tarj">
-      <button class="ir marca" type="button" data-ir="${r.id}" aria-label="Ver en el listado para reprogramar" title="Ver en el listado para reprogramar"><span class="ms">edit_calendar</span></button>
-      <div class="t">${esc(r.t)}</div><div class="c">Era ${esc(r.cuando)}</div>
-      <div class="tres"><button class="ok" type="button" data-hecho="${r.id}">Hecho</button><button type="button" data-toast="Te aviso en 1 hora">1 hora</button><button type="button" data-toast="Te aviso mañana">Mañana</button></div></div>`).join("")}</div>
+    <div class="lista">${v.map(r=>`<div class="tarj">
+      <button class="repro-esq marca" type="button" data-ir="${r.id}" aria-label="Reprogramar en el listado" title="Reprogramar en el listado"><span class="ms">update</span></button>
+      <div class="t">${esc(r.t)}</div><div class="c">Era ${esc(r.cuando.replace(" · vencido",""))}</div>
+      <div class="tres"><button class="ok" type="button" data-hecho="${r.id}">Hecho</button><button type="button" data-pos="${r.id}" data-txt="en 1 hora">1 hora</button><button type="button" data-pos="${r.id}" data-txt="mañana a esta hora">Mañana</button></div></div>`).join("")}</div>
     <button class="despues" type="button" data-cerrar>Ver después</button></div></div>`;
   }
   let ed="";
   if(st.editando){
     const r=recs.find(x=>x.id===st.editando);
     const dias=["Hoy dom 29","Lun 30","Mar 1","Mié 2"];
-    ed=`<div class="velo"><div class="editor"><h3>Reprogramar: ${esc(r.t)}</h3>
+    ed=`<div class="velo"><div class="editor"><h3>${esc(r.t)}</h3><p class="extra" style="text-align:left;margin:0">(es el editor de siempre, acá resumido)</p>
       <label>¿Qué día?</label><div class="dias">${dias.map((d,i)=>`<button type="button" data-dia="${i}" aria-pressed="${st.dia===i}">${d}</button>`).join("")}</div>
       <label>¿A qué hora?</label><span class="hora">${r.hora}</span>
       <div class="dos"><button type="button" data-cancel>Cancelar</button><button class="guardar" type="button" data-guardar>Guardar</button></div></div></div>`;
   }
-  const head=`<div class="barra"><span class="hueco"></span><span class="tit">ALERTA YA</span><span class="hueco"><span class="ms">more_vert</span></span></div>`;
-  tel.innerHTML=head+`<div class="cont">${cuerpo}</div>`+nav()+hoja+ed+(st.toast?`<div class="toast">${esc(st.toast)}</div>`:"");
-  if(st.marcado&&st.vista==="listado"){const e=document.getElementById("rec-"+st.marcado);e&&e.scrollIntoView({block:"center"})}
+  const izq=st.vista==="mensaje"?`<span class="hueco"></span>`:`<span class="mic"><span class="ms">mic</span></span>`;
+  tel.innerHTML=`<div class="barra">${izq}<span class="tit">ALERTA YA</span><span class="hueco"><span class="ms">more_vert</span></span></div><div class="cont">${cuerpo}</div>`+nav()+hoja+ed+(st.toast?`<div class="toast">${esc(st.toast)}</div>`:"");
+  requestAnimationFrame(deslizar);
+  if(st.marcado&&st.vista==="listado"){const e=document.getElementById("rec-"+st.marcado);if(e){e.scrollIntoView({block:"center"});setTimeout(()=>e.classList.remove("brilla"),2200)}st.marcado=null}
+}
+/* Si la fecha no entra, se desliza entera de derecha a izquierda y vuelve a empezar (1,5 s quieta). */
+function deslizar(){
+  tel.querySelectorAll(".cuando").forEach(c=>{
+    const s=c.firstElementChild;c.classList.remove("corre");
+    const sobra=s.scrollWidth-c.clientWidth;
+    if(sobra>2){const mover=s.scrollWidth+40-c.clientWidth+c.clientWidth;
+      c.style.setProperty("--mover",`-${s.scrollWidth+40-c.clientWidth}px`);
+      const seg=Math.max(4,(s.scrollWidth-c.clientWidth+40)/30+1.5);
+      c.style.setProperty("--dur",seg+"s");c.classList.add("corre")}
+  });
 }
 function aviso(t){st.toast=t;pintar();clearTimeout(aviso.k);aviso.k=setTimeout(()=>{st.toast=null;pintar()},2400)}
 tel.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;const d=b.dataset;
-  if(d.ir){st.hoja=false;st.vista="listado";st.marcado=+d.ir;pintar();return}
-  if(d.hecho){st.listos[d.hecho]="— hecho ✓";aviso("Hecho ✓");return}
-  if(d.toast){aviso(d.toast);return}
+  if("abrir" in d){st.hoja=true;pintar();return}
+  if(d.ir){st.hoja=false;st.vista="listado";st.filtro="pas";st.marcado=+d.ir;pintar();return}
+  if(d.hecho){const r=recs.find(x=>x.id==d.hecho);r.listo="hecho ✓";r.venc=false;aviso("Hecho ✓: "+r.t);return}
+  if(d.pos){const r=recs.find(x=>x.id==d.pos);r.listo="Te aviso "+d.txt;r.venc=false;aviso("Te aviso "+d.txt+": "+r.t);return}
   if("cerrar" in d){st.hoja=false;pintar();return}
+  if(d.f){st.filtro=d.f;pintar();return}
   if(d.repro){st.editando=+d.repro;st.dia=1;pintar();return}
   if(d.dia){st.dia=+d.dia;pintar();return}
   if("cancel" in d){st.editando=null;pintar();return}
   if("guardar" in d){const r=recs.find(x=>x.id===st.editando);const n=["hoy domingo 29","lunes 30 de noviembre","martes 1 de diciembre","miércoles 2 de diciembre"][st.dia];
-    st.listos[r.id]=n+" · "+r.hora+" h";st.editando=null;st.marcado=null;aviso("Te aviso "+n+" a las "+r.hora);return}
-  if(d.tab!==undefined&&d.tab){st.vista=d.tab;st.hoja=st.vista==="mensaje"&&false;pintar()}
+    r.listo=n+" · "+r.hora+" h";r.venc=false;r.hoy=st.dia===0;st.editando=null;aviso("Te aviso "+n+" a las "+r.hora);return}
+  if(d.tab){st.vista=d.tab;st.hoja=false;pintar()}
 });
+window.addEventListener("resize",deslizar);
 document.getElementById("reset").onclick=inicio;
 inicio();
 </script>
