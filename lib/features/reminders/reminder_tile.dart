@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_scope.dart';
 import '../../core/formatting.dart';
+import '../../core/marquee.dart';
 import '../../data/reminder.dart';
 import '../../core/palette.dart';
 import 'reminder_editor.dart';
@@ -146,8 +147,10 @@ class ReminderTile extends StatelessWidget {
                       height: 34,
                       child: Row(
                         children: [
+                          // La fecha y la hora siempre enteras: si no entran,
+                          // se deslizan (pedido del usuario).
                           Expanded(
-                            child: Text(
+                            child: Marquee(
                               [
                                 describeSchedule(reminder),
                                 if (overdue) 'vencido',
@@ -156,8 +159,6 @@ class ReminderTile extends StatelessWidget {
                                       ? 'sin más fechas'
                                       : 'próximo: ${Fmt.when(next)}',
                               ].join(' · '),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 12.5,
                                 color: overdue

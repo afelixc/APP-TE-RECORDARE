@@ -48,6 +48,11 @@ bool isToday(Reminder r, DateTime now) {
 class RemindersScreen extends StatefulWidget {
   const RemindersScreen({super.key});
 
+  /// Una sola vez: la próxima vez que se abre, arranca en Pendientes ›
+  /// Pasados (lo usa el botón "Reprogramar" de los que quedaron sin
+  /// responder).
+  static bool openOverdue = false;
+
   @override
   State<RemindersScreen> createState() => _RemindersScreenState();
 }
@@ -55,6 +60,15 @@ class RemindersScreen extends StatefulWidget {
 class _RemindersScreenState extends State<RemindersScreen> {
   _Filter _filter = _Filter.pending;
   _Pending _pending = _Pending.today;
+
+  @override
+  void initState() {
+    super.initState();
+    if (RemindersScreen.openOverdue) {
+      RemindersScreen.openOverdue = false;
+      _pending = _Pending.overdue;
+    }
+  }
   final _search = TextEditingController();
   String _query = '';
 
