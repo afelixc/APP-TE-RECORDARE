@@ -6,7 +6,8 @@ import '../../core/sheets.dart';
 import '../../data/reminder.dart';
 import '../notifications/reminder_actions.dart';
 import '../notifications/snooze_options.dart';
-import '../reminders/reminders_screen.dart' show isOverdue;
+import '../home/home_shell.dart';
+import '../reminders/reminders_screen.dart' show RemindersScreen, isOverdue;
 
 /// Los que ya pasaron y nunca se respondieron (Hecho, 1 hora o Mañana),
 /// el más viejo primero.
@@ -111,11 +112,24 @@ class MissedBanner extends StatelessWidget {
 Future<void> showMissedSheet(BuildContext context) => showAppSheet<void>(
   context: context,
   isScrollControlled: true,
-  builder: (_) => const _MissedSheet(),
+  builder: (_) => _MissedSheet(home: context),
 );
 
+/// Cierra la hoja y va al Listado › Pendientes › Pasados, para reprogramarlo
+/// al día que se quiera (pedido del usuario: el botoncito de la esquina).
+void _goToOverdue(BuildContext sheet, BuildContext home) {
+  Navigator.of(sheet).pop();
+  RemindersScreen.openOverdue = true;
+  if (!home.mounted || !HomeShell.goToTab(home, 'Listado')) {
+    RemindersScreen.openOverdue = false;
+  }
+}
+
 class _MissedSheet extends StatelessWidget {
-  const _MissedSheet();
+  const _MissedSheet({required this.home});
+
+  /// Desde donde se abrió la hoja (adentro de la pantalla principal).
+  final BuildContext home;
 
   @override
   Widget build(BuildContext context) {
@@ -180,6 +194,7 @@ class _MissedSheet extends StatelessWidget {
                     return _MissedCard(
                       key: Key('missed-${r.id}'),
                       reminder: r,
+                      onReprogram: () => _goToOverdue(context, home),
                       onDone: () async {
                         await actions.markDone(r.id!);
                         await answer(r, 'Hecho ✓');
@@ -223,9 +238,11 @@ class _MissedCard extends StatelessWidget {
     required this.reminder,
     required this.onDone,
     required this.onSnooze,
+    required this.onReprogram,
   });
 
   final Reminder reminder;
+  final VoidCallback onReprogram;
   final VoidCallback onDone;
   final ValueChanged<SnoozeOption> onSnooze;
 
@@ -250,16 +267,59 @@ class _MissedCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            reminder.title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            'Era ${Fmt.when(reminder.dueAt)}',
-            style: TextStyle(color: red, fontSize: 13.5),
+          // Arriba a la derecha, "Reprogramar": lleva al Listado › Pasados.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      reminder.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Era ${Fmt.when(reminder.dueAt)}',
+                      style: TextStyle(color: red, fontSize: 13.5),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Tooltip(
+                message: 'Reprogramar en el listado',
+                child: Material(
+                  color: Theme.of(context).colorScheme.surface,
+                  shape: CircleBorder(
+                    side: BorderSide(
+                      color: Theme.of(context).colorScheme.primary,
+                      width: 2,
+                    ),
+                  ),
+                  child: InkWell(
+                    key: Key('missed-reprogram-${reminder.id}'),
+                    customBorder: const CircleBorder(),
+                    onTap: onReprogram,
+                    child: SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: Icon(
+                        Icons.update,
+                        size: 22,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           Row(
