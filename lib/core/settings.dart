@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../features/chat/dictation.dart';
 import '../features/notebook/notes.dart';
+import '../data/reminder.dart';
 import '../features/notes/boxes.dart';
 import 'palette.dart';
 
@@ -167,6 +168,26 @@ class AppSettings extends ChangeNotifier {
     chatHistory.clear();
     notifyListeners();
     await _saveChat();
+  }
+
+  // --- Corridos un minuto (dos a la misma hora, versión 4.7) ---
+
+  /// Recordatorios que se corrieron para no sonar junto con otro: título y
+  /// hora. Si después se les cambia el título o la hora, la marquita
+  /// "corrido 1 min" se va sola.
+  final List<String> _shifted = [];
+
+  static String _shiftKey(Reminder r) =>
+      '${r.title}|${r.dueAt.millisecondsSinceEpoch}';
+
+  bool isShifted(Reminder r) => _shifted.contains(_shiftKey(r));
+
+  Future<void> markShifted(Reminder r, {bool on = true}) async {
+    _shifted.remove(_shiftKey(r));
+    if (on) _shifted.add(_shiftKey(r));
+    if (_shifted.length > 200) _shifted.removeRange(0, _shifted.length - 200);
+    notifyListeners();
+    await _store.write('corridos', jsonEncode(_shifted));
   }
 
   // --- Notas y Tareas (reemplazan a la Libreta) ---
@@ -507,6 +528,14 @@ class AppSettings extends ChangeNotifier {
     backupLast = DateTime.tryParse(await _store.read('backup_last') ?? '');
     final backupErr = await _store.read('backup_error');
     backupError = (backupErr?.isEmpty ?? true) ? null : backupErr;
+    try {
+      _shifted
+        ..clear()
+        ..addAll(
+          (jsonDecode(await _store.read('corridos') ?? '[]') as List)
+              .cast<String>(),
+        );
+    } catch (_) {}
     final chat = await _store.read('chat_history');
     if (chat != null) {
       try {

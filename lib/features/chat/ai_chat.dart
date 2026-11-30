@@ -6,13 +6,16 @@ import '../../core/app_scope.dart';
 import '../../core/formatting.dart';
 import '../../core/settings.dart';
 import '../../data/reminder.dart';
+import '../../data/same_time.dart';
 import '../../data/usage.dart';
 import '../ai/ai_provider.dart';
 import '../ai/ai_providers.dart';
 import '../ai/pricing.dart';
 import '../ai/reminder_interpreter.dart';
 import '../reminders/priority_chooser.dart';
+import '../notes/box_widgets.dart';
 import '../reminders/reminder_editor.dart';
+import '../reminders/same_time_alert.dart';
 import 'chat_screen.dart';
 import 'dictation.dart';
 import 'missed_banner.dart';
@@ -22,10 +25,15 @@ enum _Status { thinking, saved, question, error }
 
 /// Un recordatorio que armó la IA y si sigue activo o se canceló.
 class _Item {
-  const _Item(this.reminder, {this.active = true});
+  const _Item(this.reminder, {this.active = true, this.clash});
 
   final Reminder reminder;
   final bool active;
+
+  /// Si quedó a la misma hora que otro: ese otro, la hora y a cuánto se
+  /// correría. Mientras está, se ve el cartel amarillo en vez de la
+  /// prioridad (versión 4.7).
+  final ({Reminder other, DateTime at, Reminder moved})? clash;
 }
 
 /// Lo último que pasó: se muestra en la solapa "Último recordatorio".
@@ -178,6 +186,11 @@ class _AiChatState extends State<AiChat> {
         if (_alreadySaved.contains(r.title.toLowerCase())) continue;
         saved.add(await repo.save(r));
       }
+      // Si alguno cae a la misma hora que otro, primero se pregunta.
+      final all = saved.isEmpty
+          ? const <Reminder>[]
+          : await repo.watchAll().first;
+      final items = [for (final r in saved) _Item(r, clash: _clashFor(r, all))];
       final question = result.ok ? result.question : result.message;
       final lines = [
         for (final r in saved)
@@ -205,12 +218,7 @@ class _AiChatState extends State<AiChat> {
       _show(
         saved.isEmpty
             ? _Last(_Status.question, said: text, text: lines.join('\n'))
-            : _Last(
-                _Status.saved,
-                said: text,
-                items: [for (final r in saved) _Item(r)],
-                text: question,
-              ),
+            : _Last(_Status.saved, said: text, items: items, text: question),
         lines.join('\n'),
       );
     } on AiException catch (e) {
@@ -268,6 +276,56 @@ class _AiChatState extends State<AiChat> {
         outputTokens: usage.outputTokens,
         costUsd: price?.cost(usage.inputTokens, usage.outputTokens),
       ),
+    );
+  }
+
+  ({Reminder other, DateTime at, Reminder moved})? _clashFor(
+    Reminder r,
+    List<Reminder> all,
+  ) {
+    final other = sameTimeAs(r, all);
+    final at = r.nextOccurrence();
+    if (other == null || at == null) return null;
+    return (other: other, at: at, moved: shiftedFree(r, all));
+  }
+
+  /// Eligió en el cartel "Ya tenés uno a la misma hora".
+  Future<void> _sameTime(int i, {required bool shift}) async {
+    final item = _last!.items[i];
+    final clash = item.clash!;
+    final repo = AppScope.of(context).reminders;
+    final settings = widget.settings;
+    final messenger = ScaffoldMessenger.of(context);
+    final before = item.reminder;
+    var now = before;
+    if (shift) {
+      await settings.markShifted(clash.moved);
+      now = await repo.save(clash.moved.copyWith(id: before.id));
+    }
+    if (!mounted || _last == null) return;
+    setState(() => _last = _last!.withItem(i, _Item(now)));
+    undoToastOn(
+      messenger,
+      shift
+          ? 'Movido a las ${Fmt.time(now.nextOccurrence() ?? now.dueAt)}'
+          : 'Quedan los dos a las ${Fmt.time(clash.at)}',
+      onUndo: () async {
+        if (shift) {
+          await settings.markShifted(now, on: false);
+          await repo.save(now.copyWith(dueAt: before.dueAt));
+        }
+        if (!mounted || _last == null || i >= _last!.items.length) return;
+        if (_last!.items[i].reminder.id != before.id) return;
+        setState(
+          () => _last = _last!.withItem(
+            i,
+            _Item(
+              before.copyWith(priority: now.priority, loud: now.loud),
+              clash: clash,
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -425,6 +483,7 @@ class _AiChatState extends State<AiChat> {
                           onCancel: _cancel,
                           onRestore: _restore,
                           onPriority: (i, p) => _setPriority(i, priority: p),
+                          onSameTime: (i, shift) => _sameTime(i, shift: shift),
                           onLoud: (i, v) => _setPriority(i, loud: v),
                           onStartOver: _startOver,
                         ),
@@ -562,6 +621,7 @@ class _LastView extends StatelessWidget {
     required this.onPriority,
     required this.onLoud,
     required this.onStartOver,
+    required this.onSameTime,
   });
 
   final _Last? last;
@@ -572,6 +632,7 @@ class _LastView extends StatelessWidget {
   final void Function(int, ReminderPriority) onPriority;
   final void Function(int, bool) onLoud;
   final VoidCallback onStartOver;
+  final void Function(int, bool shift) onSameTime;
 
   @override
   Widget build(BuildContext context) {
@@ -677,7 +738,9 @@ class _LastView extends StatelessWidget {
                   active: item.active,
                   // Lo que dijo va arriba de todo, en la primera tarjeta.
                   said: i == 0 ? saidLine : null,
-                  footer: item.active
+                  footer: item.clash != null
+                      ? null
+                      : item.active
                       ? PriorityChooser(
                           priority: item.reminder.priority,
                           loud: item.reminder.loud,
@@ -685,7 +748,9 @@ class _LastView extends StatelessWidget {
                           onLoud: (v) => onLoud(i, v),
                         )
                       : null,
-                  actions: item.active
+                  actions: item.clash != null
+                      ? const []
+                      : item.active
                       ? [
                           Expanded(
                             child: OutlinedButton.icon(
@@ -715,6 +780,16 @@ class _LastView extends StatelessWidget {
                           ),
                         ],
                 ),
+                if (item.clash case final c?) ...[
+                  const SizedBox(height: 8),
+                  SameTimeAlert(
+                    other: c.other,
+                    at: c.at,
+                    shiftedTo: c.moved.nextOccurrence() ?? c.moved.dueAt,
+                    onShift: () => onSameTime(i, true),
+                    onKeep: () => onSameTime(i, false),
+                  ),
+                ],
               ],
               // Al otro le faltaba algo: la pregunta, debajo.
               if (last.text != null) ...[

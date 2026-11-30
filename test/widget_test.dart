@@ -808,6 +808,82 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Guardar'), findsWidgets);
   });
+  testWidgets('Chat: si cae a la misma hora que otro, primero pregunta', (
+    tester,
+  ) async {
+    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    final at = DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 16);
+    final repo = MemoryReminderRepository([
+      Reminder(id: 1, title: 'Turno con el masajista', dueAt: at),
+    ]);
+    final settings = AppSettings(
+      MemorySettingsStore(),
+      MemoryKeyStore({'claude': 'sk-ant-prueba'}),
+    );
+    await settings.load(['claude']);
+    await settings.setMode(UsageMode.ai);
+    final date =
+        '${at.year}-${at.month.toString().padLeft(2, '0')}-${at.day.toString().padLeft(2, '0')}';
+    final answer =
+        '{"ok":true,"title":"Ir al masajista","date":"$date","time":"16:00",'
+        '"repeat":"none","weekdays":[],"dates":[],"message":"Listo"}';
+    await tester.pumpWidget(
+      RecordameApp(
+        reminders: repo,
+        settings: settings,
+        aiProviderOverride: _FakeProvider(answer),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('chat-input')),
+      'recordame mañana a las 4 de la tarde ir al masajista',
+    );
+    await tester.tap(find.byTooltip('Enviar'));
+    await tester.pumpAndSettle();
+
+    // Primero el cartel, sin la prioridad.
+    expect(find.text('Ya tenés uno a la misma hora'), findsOneWidget);
+    expect(find.text('Turno con el masajista'), findsOneWidget);
+    expect(find.byKey(const Key('priority-alta')), findsNothing);
+
+    await tester.ensureVisible(find.byKey(const Key('same-time-shift')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('same-time-shift')));
+    await tester.pumpAndSettle();
+    final moved = (await repo.watchAll().first).firstWhere(
+      (r) => r.title == 'Ir al masajista',
+    );
+    expect(moved.dueAt, at.add(const Duration(minutes: 1)));
+    expect(settings.isShifted(moved), isTrue);
+    expect(find.text('Ya tenés uno a la misma hora'), findsNothing);
+    // Después, la prioridad.
+    expect(find.byKey(const Key('priority-alta')), findsOneWidget);
+
+    // Deshacer vuelve a la hora de antes y a la pregunta.
+    await tester.tap(find.byKey(const Key('undo')));
+    await tester.pumpAndSettle();
+    final back = (await repo.watchAll().first).firstWhere(
+      (r) => r.title == 'Ir al masajista',
+    );
+    expect(back.dueAt, at);
+    expect(find.text('Ya tenés uno a la misma hora'), findsOneWidget);
+
+    // "Dejar los dos" no cambia la hora.
+    await tester.ensureVisible(find.byKey(const Key('same-time-keep')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('same-time-keep')));
+    await tester.pumpAndSettle();
+    expect(
+      (await repo.watchAll().first)
+          .where((r) => r.dueAt == at)
+          .map((r) => r.title),
+      containsAll(['Turno con el masajista', 'Ir al masajista']),
+    );
+    expect(find.byKey(const Key('priority-alta')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+  });
 }
 
 class _FakeProvider implements AiProvider {

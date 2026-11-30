@@ -154,6 +154,9 @@ class ReminderTile extends StatelessWidget {
                               [
                                 describeSchedule(reminder),
                                 if (overdue) 'vencido',
+                                if (AppScope.of(context).settings
+                                    .isShifted(reminder))
+                                  'corrido 1 min',
                                 if (reminder.repeats && !reminder.done)
                                   next == null
                                       ? 'sin más fechas'

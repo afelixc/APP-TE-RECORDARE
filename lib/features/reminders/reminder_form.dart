@@ -5,6 +5,7 @@ import '../../data/recurrence.dart';
 import '../../data/reminder.dart';
 import 'multi_day_picker.dart';
 import 'priority_chooser.dart';
+import 'same_time_alert.dart';
 
 /// Formulario de título, día y hora. Se usa para crear y editar recordatorios,
 /// en el modo gratis del chat y, más adelante, para corregir lo que arme la IA.
@@ -131,7 +132,7 @@ class _ReminderFormState extends State<ReminderForm> {
     if (picked != null) setState(() => _time = picked);
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final repeatError = switch (_repeat) {
       RepeatKind.weekly when _weekdays.isEmpty => 'Elegí al menos un día',
       RepeatKind.dates when _dates.isEmpty => 'Agregá al menos un día',
@@ -140,24 +141,30 @@ class _ReminderFormState extends State<ReminderForm> {
     setState(() => _repeatError = repeatError);
     if (!_formKey.currentState!.validate() || repeatError != null) return;
     final base = widget.initial;
-    widget.onSubmit(
-      base == null
-          ? Reminder(
-              title: _title.text.trim(),
-              dueAt: _dueAt,
-              recurrence: _recurrence,
-              priority: _priority,
-              loud: _loud,
-            )
-          : base.copyWith(
-              title: _title.text.trim(),
-              dueAt: _dueAt,
-              recurrence: _recurrence,
-              priority: _priority,
-              loud: _loud,
-              clearSnoozedUntil: true,
-            ),
-    );
+    var r = base == null
+        ? Reminder(
+            title: _title.text.trim(),
+            dueAt: _dueAt,
+            recurrence: _recurrence,
+            priority: _priority,
+            loud: _loud,
+          )
+        : base.copyWith(
+            title: _title.text.trim(),
+            dueAt: _dueAt,
+            recurrence: _recurrence,
+            priority: _priority,
+            loud: _loud,
+            clearSnoozedUntil: true,
+          );
+    // Si cae a la misma hora que otro, primero se pregunta (versión 4.7).
+    // Al modificar uno, solo si se le cambió la hora.
+    if (base == null || base.dueAt != r.dueAt) {
+      final checked = await checkSameTime(context, r);
+      if (checked == null || !mounted) return;
+      r = checked;
+    }
+    widget.onSubmit(r);
   }
 
   @override

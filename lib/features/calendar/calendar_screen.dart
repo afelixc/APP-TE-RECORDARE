@@ -6,6 +6,7 @@ import '../../core/formatting.dart';
 import '../../core/palette.dart';
 import '../../data/reminder.dart';
 import '../reminders/reminder_editor.dart';
+import '../reminders/same_time_alert.dart';
 import 'occurrences.dart';
 
 /// Almanaque: calendario mensual con los recordatorios de cada día.
@@ -398,6 +399,10 @@ class _OccurrenceTile extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (!done && AppScope.of(context).settings.isShifted(r)) ...[
+                  const SizedBox(width: 6),
+                  const ShiftedChip(),
+                ],
                 if (done || r.repeats) ...[
                   const SizedBox(width: 8),
                   Icon(
