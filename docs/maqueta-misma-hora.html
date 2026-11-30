@@ -54,7 +54,14 @@ button:focus-visible{outline:2px solid var(--naranja);outline-offset:2px}
 .op .ms{color:var(--azul)}
 .op small{display:block;font-size:12px;color:var(--gris);margin-top:1px}
 .op.prin{border:2px solid var(--azul);background:#262b45}
-.op.borrar .ms{color:var(--rojo)}
+.prio{display:flex;flex-direction:column;gap:8px;margin-top:12px;border-top:1px solid var(--borde);padding-top:10px}
+.prio .fila-p{display:flex;align-items:center;gap:14px}
+.prio .lbl{font-size:12px;letter-spacing:.08em;color:var(--gris);font-weight:500}
+.dot{width:22px;height:22px;border-radius:50%;border:0}
+.dot.sel{width:32px;height:32px;box-shadow:inset 0 0 0 3px #000,inset 0 0 0 5px rgba(255,255,255,.9)}
+.prio .frase{font-size:13px;color:var(--gris)}
+.prio label{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--gris)}
+.pensando{font-size:14px;color:var(--gris);text-align:center;padding:6px}
 
 .lista{display:flex;flex-direction:column;gap:8px}
 .fila{background:var(--tarj);border:1px solid var(--borde);border-radius:14px;padding:12px 14px;display:flex;gap:14px;align-items:center;font-size:17px}
@@ -77,7 +84,7 @@ button:focus-visible{outline:2px solid var(--naranja);outline-offset:2px}
 .form-campo small{display:block;color:var(--gris);font-size:12px}
 </style>
 
-<p class="aviso">Probá tocando los pasos. El ejemplo es el de tu foto: ya tenés <b>"Turno con el masajista" a las 16:00</b> y ahora pedís <b>"Ir al masajista" a las 16:00</b>.</p>
+<p class="aviso">Probá tocando los botones del teléfono. Ya tenés <b>"Turno con el masajista" a las 16:00</b> y ahora pedís <b>"Ir al masajista"</b> para la misma hora. Solo mira la hora, no el nombre.</p>
 <div class="pasos" role="group" aria-label="Pasos">
   <button data-p="ia" aria-pressed="true">1 · Lo pedís por Mensaje</button>
   <button data-p="mano" aria-pressed="false">2 · Cargar a mano</button>
@@ -102,15 +109,20 @@ function barra(sel){
   $('#abajo').innerHTML = t.map(([i,n])=>`<div class="${n===sel?'sel':''}"><span class="ms${n===sel?' f':''}">${i}</span>${n}</div>`).join('');
 }
 
-const alerta = (dondeGuardado) => `
+const alerta = () => `
   <div class="alerta" role="alert">
-    <div class="cab"><span class="ms f">warning</span>Parece repetido</div>
+    <div class="cab"><span class="ms f">schedule</span>Ya tenés uno a la misma hora</div>
     <div class="otro"><b>16:00</b><span>Turno con el masajista</span></div>
-    <p class="exp">Ya tenés uno hoy a la misma hora y con palabras parecidas. ¿Qué hacemos?</p>
+    <p class="exp">¿Querés que este suene un minuto después, o dejamos los dos a las 16:00?</p>
     <button class="op prin" data-a="mover"><span class="ms">more_time</span><span>Que suene 1 minuto después<small>Queda a las 16:01: vas a escuchar los dos</small></span></button>
     <button class="op" data-a="dejar"><span class="ms">done_all</span><span>Dejar los dos a las 16:00<small>Suenan juntos (se escucha una sola vez)</small></span></button>
-    <button class="op borrar" data-a="borrar"><span class="ms">delete</span><span>Es el mismo: ${dondeGuardado}<small>Te queda solo "Turno con el masajista"</small></span></button>
   </div>`;
+let prio='normal';
+const prioridad = () => {
+  const d={normal:['#43a047','Normal: Suena 1 vez, a la hora.'],media:['#f5a623','Media: Repite cada 5 min durante 1 hora.'],alta:['#e53935','Alta: Suena 3 veces seguidas y repite.']};
+  return `<div class="prio"><div class="fila-p"><span class="lbl">PRIORIDAD</span>${Object.keys(d).map(k=>`<button class="dot ${k===prio?'sel':''}" data-prio="${k}" aria-label="${k}" style="background:${d[k][0]}"></button>`).join('')}</div>
+  <div class="frase">${d[prio][1]}</div><label><input type="checkbox" id="silencio"> Sonar aunque esté en silencio</label></div>`;
+};
 
 function pintar(){
   document.querySelectorAll('.pasos button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.p===paso));
@@ -118,16 +130,16 @@ function pintar(){
   if(paso==='ia'){
     barra('Mensaje');
     const hora = elegido==='mover' ? '16:01' : '16:00';
-    c.innerHTML = `
-      <div class="card">
-        <div class="dijiste">Dijiste: "recordame hoy a las 4 de la tarde ir al masajista"</div>
-        <div class="r-tit">${elegido==='borrar'?'<s>Ir al masajista</s>':'Ir al masajista'}</div>
-        <div class="r-cuando"><span class="ms">schedule</span>Hoy · ${hora}<span class="activo">${elegido==='borrar'?'':'✓ Activo'}</span></div>
+    const dijo = '<div class="dijiste">Dijiste: "recordame hoy a las 4 de la tarde ir al masajista"</div>';
+    c.innerHTML = !elegido ? `<div class="card">${dijo}<div class="r-tit">Ir al masajista</div><div class="r-cuando"><span class="ms">schedule</span>Hoy · 16:00</div></div>${alerta()}`
+      : `<div class="card">${dijo}
+        <div class="r-tit">Ir al masajista</div>
+        <div class="r-cuando"><span class="ms">schedule</span>Hoy · ${hora}<span class="activo">✓ Activo</span></div>
         <div class="chiquitos"><button>Cancelar</button><button>Modificar</button></div>
-      </div>
-      ${elegido ? toast() : alerta('no guardar este')}`;
-    exp = elegido ? 'Elegiste una opción: el cartel amarillo se va y queda el aviso chiquito abajo, con <b>Deshacer</b> por si te equivocaste.'
-      : 'Lo nuevo se guarda igual que hoy (✓ Activo), pero <b>debajo aparece el cartel amarillo</b> con el que ya tenías. La opción recomendada, con borde azul, es correrlo 1 minuto.';
+        ${prioridad()}
+      </div>${toast()}`;
+    exp = !elegido ? '<b>Primero</b> aparece solo esta pregunta. Hasta que no tocás uno de los dos botones no se ve la prioridad.'
+      : '<b>Después</b> de elegir, queda el recordatorio como siempre, con la prioridad para elegir (tocá los puntitos). Abajo, el aviso chiquito con <b>Deshacer</b> vuelve a la pregunta.';
   }
   if(paso==='mano'){
     barra('Mensaje');
@@ -137,8 +149,8 @@ function pintar(){
         <div class="form-campo"><small>Día</small>Hoy, lunes 30</div>
         <div class="form-campo"><small>Hora</small>16:00</div>
       </div>`;
-    c.insertAdjacentHTML('beforeend', `<div class="sombra"><div class="dialogo">${alerta('no guardar')}</div></div>`);
-    exp = 'Cargando a mano, el mismo cartel aparece <b>al tocar Guardar</b>, antes de guardar. Si el tema es otro (por ejemplo "Llamar al banco" a las 16:00) dice <b>"Ya tenés otro a esta hora"</b> en vez de "Parece repetido", con las mismas opciones.';
+    c.insertAdjacentHTML('beforeend', `<div class="sombra"><div class="dialogo">${alerta()}</div></div>`);
+    exp = 'Cargando a mano, el mismo cartel aparece <b>al tocar Guardar</b>, antes de guardar. Pasa con cualquier recordatorio que caiga a la misma hora, sea del tema que sea.';
   }
   if(paso==='listado'){
     barra('Calend.');
@@ -146,7 +158,7 @@ function pintar(){
       ${fila('11:39','Comprar goma para la Master')}
       ${fila('14:00','Ver el tema de las multas')}
       ${fila('16:00','Turno con el masajista')}
-      ${fila('16:01','Ir al masajista','nuevo','corrido 1 min')}
+      ${elegido==='dejar'?fila('16:00','Ir al masajista','nuevo'):fila('16:01','Ir al masajista','nuevo','corrido 1 min')}
     </div>`;
     exp = 'Si elegiste "1 minuto después", en el Almanaque y en el Listado se ve a las <b>16:01</b> con una marquita amarilla "corrido 1 min", para que sepas por qué está ahí. Si después lo cambiás de hora, la marquita se va.';
   }
@@ -162,15 +174,16 @@ function pintar(){
 const fila=(h,t,cl='',chip='')=>`<div class="fila ${cl}"><span class="h">${h}</span><span>${t}</span>${chip?`<span class="chip">${chip}</span>`:''}</div>`;
 const notif=(h,t,s)=>`<div class="notif"><div class="app"><span class="ms" style="font-size:16px">notifications</span>Alerta Ya · ${h}</div><div class="t">${t}</div>${s?`<div class="s">${s}</div>`:''}<div class="bot"><span>HECHO</span><span>1 HORA</span><span>MAÑANA</span></div></div>`;
 function toast(){
-  const txt={mover:'Movido a las 16:01',dejar:'Quedan los dos a las 16:00',borrar:'Borrado: Ir al masajista'}[elegido];
+  const txt={mover:'Movido a las 16:01',dejar:'Quedan los dos a las 16:00'}[elegido];
   return `<div class="toast">${txt}<button data-a="deshacer">Deshacer</button></div>`;
 }
 document.querySelector('.pasos').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;paso=b.dataset.p;elegido=null;pintar();});
 $('#tel').addEventListener('click',e=>{
+  const p=e.target.closest('[data-prio]'); if(p){prio=p.dataset.prio;pintar();return;}
   const b=e.target.closest('[data-a]'); if(!b) return;
   const a=b.dataset.a;
-  if(a==='deshacer'){elegido=null;}
-  else if(paso==='mano'){paso= a==='borrar'?'ia':'listado'; elegido=a==='borrar'?null:a; if(a==='borrar'){paso='mano';$('.sombra')?.remove();$('#exp').innerHTML='No se guardó nada: te queda solo "Turno con el masajista".';return;}}
+  if(a==='deshacer') elegido=null;
+  else if(paso==='mano'){paso='listado';elegido=a;}
   else elegido=a;
   pintar();
 });
