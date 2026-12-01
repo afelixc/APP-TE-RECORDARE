@@ -152,6 +152,11 @@ void main() {
       // Dictado: el cuándo puede ir antes y la IA no ofrece hacer la tarea.
       expect(prompt, contains('NO hacés las cosas'));
       expect(prompt, contains('"11 de la noche" = 23:00'));
+      // "21 horas" es la hora del reloj, no una duración ni el día 21.
+      expect(prompt, contains('"21 horas"'));
+      expect(prompt, contains('"q4" = 14'));
+      expect(prompt, contains('16:45 turno oculista'));
+      expect(prompt, contains('NO preguntes la hora'));
     });
   });
 
