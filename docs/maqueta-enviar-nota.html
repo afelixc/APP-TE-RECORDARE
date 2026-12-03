@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alerta Ya · Enviar una nota</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+<style>
+/* VOICE: claro y paso a paso, para alguien que no programa
+   IDEA: los teléfonos de la app, uno por paso, como las otras maquetas de Alerta Ya
+   PICTURE: cuatro pantallas: nota → cómo la mando → menú de Android → lo que le llega al otro
+   COLOUR/TYPE: los de la app (azul, amarillo de Notas, verde WhatsApp), Roboto
+   LAYOUT: fila de teléfonos que se apilan en el celular, debajo la recomendación */
+:root{color-scheme:light dark;
+  --bg:light-dark(#EEF0F6,#14161C);--fg:light-dark(#1E2230,#E7E9F0);--muted:light-dark(#5B6172,#A3A9B8);
+  --phone:light-dark(#FFFFFF,#1F222B);--line:light-dark(#D9DCE6,#343846);--blue:light-dark(#2F55A4,#8FB0F0);
+  --amar:light-dark(#D99A00,#F2C14E);--amar-bg:light-dark(#FFF6D9,#3A3220);--verde:light-dark(#2E8B57,#6FCF97);
+  --wa-bg:light-dark(#EFE7DD,#0B141A);--wa-me:light-dark(#D9FDD3,#005C4B);--wa-top:light-dark(#008069,#1F2C34);
+  --sel:light-dark(#E6EDFB,#26324A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 'Roboto',system-ui,sans-serif;
+  padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));overflow-x:clip}
+h1{font-size:26px;line-height:1.15;margin:0 0 6px;text-wrap:balance}
+.intro{color:var(--muted);margin:0 0 18px;max-width:68ch}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px;align-items:start}
+.step{display:flex;flex-direction:column;gap:8px}
+.step h2{font-size:15px;margin:0;color:var(--blue)}
+.step p{margin:0;color:var(--muted);font-size:13.5px}
+.phone{background:var(--phone);border:2px solid var(--line);border-radius:22px;overflow:hidden;position:relative;min-height:430px;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:3px;padding:10px 8px;border-bottom:1px solid var(--line);font-size:17px;font-weight:500}
+.top .sp{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:16px;flex:none;color:var(--muted)}
+.ic.new{background:var(--blue);color:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 30%,transparent)}
+.lines{padding:12px 16px;display:flex;flex-direction:column;gap:7px;flex:1}
+.ln{display:flex;gap:10px;align-items:center;font-size:16px}
+.cb{width:18px;height:18px;border:2px solid var(--fg);border-radius:3px;flex:none;display:grid;place-items:center;font-size:12px}
+.cb.x{background:var(--blue);border-color:var(--blue);color:#fff}
+.ln.done span{text-decoration:line-through;color:var(--muted)}
+.shade{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--phone);border-radius:18px 18px 0 0;padding:14px;display:flex;flex-direction:column;gap:6px}
+.sheet .t{font-weight:600;font-size:16px;padding:0 4px 2px}
+.opt{display:flex;gap:12px;align-items:center;padding:10px;border-radius:10px;font-size:14.5px;border:2px solid transparent;cursor:pointer;background:none;color:inherit;font:inherit;text-align:left;min-height:44px}
+.opt small{display:block;color:var(--muted);font-size:12.5px}
+.opt.on{border-color:var(--blue);background:var(--sel)}
+.go{background:var(--blue);color:#fff;border:0;border-radius:22px;padding:11px;font:500 15px 'Roboto',sans-serif;margin-top:4px}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 4px;padding:6px 0 4px}
+.app{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;text-align:center}
+.app i{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;color:#fff;font-size:15px}
+.prev{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;color:var(--muted);white-space:pre-line;max-height:92px;overflow:hidden}
+.wa{background:var(--wa-bg);flex:1;padding:12px 10px;display:flex;flex-direction:column;align-items:flex-end}
+.watop{background:var(--wa-top);color:#fff;padding:10px 12px;font-weight:500;display:flex;gap:8px;align-items:center}
+.watop i{width:30px;height:30px;border-radius:50%;background:#ffffff40;display:grid;place-items:center;font-style:normal}
+.bub{background:var(--wa-me);border-radius:10px 0 10px 10px;padding:8px 10px 4px;max-width:92%;font-size:14.5px;white-space:pre-line;box-shadow:0 1px 1px #0002}
+.bub .h{font-size:11px;color:var(--muted);text-align:right;display:block}
+.tabs{display:flex;gap:6px;margin-bottom:2px}
+.tab{flex:1;min-height:40px;border:1px solid var(--line);background:var(--phone);color:var(--fg);border-radius:20px;font:500 14px 'Roboto',sans-serif;cursor:pointer}
+.tab.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.mail{padding:12px 14px;font-size:14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.mail .f{border-bottom:1px solid var(--line);padding-bottom:6px;color:var(--muted)}
+.mail .f b{color:var(--fg);font-weight:500}
+.mail .body{white-space:pre-line}
+button:focus-visible{outline:3px solid var(--amar);outline-offset:2px}
+.reco{margin-top:28px;max-width:900px;display:grid;gap:12px}
+.reco h2{font-size:20px;margin:0}
+.box{background:var(--phone);border:2px solid var(--line);border-radius:14px;padding:12px 16px}
+.box.yes{border-color:var(--verde)}
+.box h3{margin:0 0 4px;font-size:16px}
+.box p{margin:0;color:var(--muted)}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;background:var(--verde);color:#fff;white-space:nowrap}
+.tag.no{background:var(--muted)}
+.small{font-size:12px;color:var(--muted);margin-top:14px}
+</style>
+</head>
+<body>
+<h1>Notas: mandar una nota por WhatsApp, mail o lo que quieras</h1>
+<p class="intro">Así quedaría. Cada recuadro es un paso. La nota sale como <b>texto común</b>: la otra persona la lee aunque no tenga Alerta Ya. Tocá las opciones del paso 2 y las solapas del paso 4 para ver qué cambia.</p>
+
+<div class="row">
+  <div class="step">
+    <h2>1 · Adentro de la nota</h2>
+    <p>Arriba aparece un botón nuevo, <b>Enviar</b> (el azul). También va a estar en el engranaje de cada recuadro de Notas.</p>
+    <div class="phone">
+      <div class="top"><span class="ic">←</span><span class="sp">Compras del súper</span>
+        <span class="ic new" title="Enviar">⤴</span><span class="ic">A-Z</span><span class="ic">💡</span><span class="ic">🗑</span></div>
+      <div class="lines" id="note"></div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h2>2 · ¿Qué mando?</h2>
+    <p>Si la nota tiene casillas, pregunta si va entera o solo lo que falta. Sin casillas, pasa directo al paso 3.</p>
+    <div class="phone">
+      <div class="top"><span class="ic">←</span><span class="sp">Compras del súper</span></div>
+      <div class="shade"></div>
+      <div class="sheet">
+        <div class="t">Enviar la nota</div>
+        <button class="opt on" data-m="all">📄<span>La nota entera<small>Con lo tildado y lo que falta</small></span></button>
+        <button class="opt" data-m="todo">☐<span>Solo lo que falta<small>Sin los renglones tildados</small></span></button>
+        <div class="go">Enviar…</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h2>3 · Elegís a dónde</h2>
+    <p>Es el menú de Android de siempre: aparecen las apps que tengas (WhatsApp, Gmail, Mensajes, Telegram…).</p>
+    <div class="phone">
+      <div class="top"><span class="ic">←</span><span class="sp">Compras del súper</span></div>
+      <div class="shade"></div>
+      <div class="sheet">
+        <div class="t">Compartir</div>
+        <div class="prev" id="prev"></div>
+        <div class="apps">
+          <div class="app"><i style="background:#25D366">W</i>WhatsApp</div>
+          <div class="app"><i style="background:#EA4335">M</i>Gmail</div>
+          <div class="app"><i style="background:#1A73E8">S</i>Mensajes</div>
+          <div class="app"><i style="background:#229ED9">T</i>Telegram</div>
+          <div class="app"><i style="background:#5B6172">⧉</i>Copiar</div>
+          <div class="app"><i style="background:#0F9D58">K</i>Keep</div>
+          <div class="app"><i style="background:#8E44AD">D</i>Drive</div>
+          <div class="app"><i style="background:#999">…</i>Más</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h2>4 · Lo que le llega</h2>
+    <p>En WhatsApp el título sale en negrita. Lo tildado lleva ✅ y lo que falta ⬜.</p>
+    <div class="tabs"><button class="tab on" data-v="wa">WhatsApp</button><button class="tab" data-v="mail">Mail</button></div>
+    <div class="phone" id="dest"></div>
+  </div>
+</div>
+
+<section class="reco">
+  <h2>Qué te aconsejo</h2>
+  <div class="box yes"><h3>Mandarla como texto <span class="tag">Recomendado</span></h3>
+    <p>Es lo que muestra esta maqueta. Funciona con cualquier app, el otro la lee sin instalar nada y puede copiarla o reenviarla. Es simple de hacer y no toca nada de lo que ya anda.</p></div>
+  <div class="box"><h3>Mandarla como foto <span class="tag no">Más adelante, si querés</span></h3>
+    <p>Saldría igual a como la ves en la app, con colores. Pero el otro no puede copiar el texto, y una nota larga queda en una foto muy alta.</p></div>
+  <div class="box"><h3>Que le entre en su Alerta Ya <span class="tag no">No por ahora</span></h3>
+    <p>Que el otro toque y se le guarde como nota con casillas. Solo sirve si también tiene la app, y es bastante más trabajo. Si algún día lo querés, se suma después.</p></div>
+  <div class="box"><h3>¿Y Tareas?</h3>
+    <p>Con lo mismo se puede: el engranaje de la carpeta tendría «Enviar» y saldría la lista numerada de «Para hacer». Si te gusta como queda en Notas, lo agrego también ahí.</p></div>
+  <p class="small">Los datos de la nota son de ejemplo.</p>
+</section>
+
+<script>
+{
+  const lines=[["Pan",1],["Leche",0],["Yerba Playadito",0],["Tomates (1 kg)",1],["Queso cremoso",0]];
+  const title="Compras del súper", note="Pasar antes de las 19.";
+  let mode="all", view="wa";
+  const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const pick=()=>mode==="all"?lines:lines.filter(l=>!l[1]);
+  const text=(bold)=>(bold?"*"+title+"*":title)+"\n"+pick().map(l=>(l[1]?"✅ ":"⬜ ")+l[0]).join("\n")+"\n"+note+"\n\n— Enviado desde Alerta Ya";
+  document.getElementById("note").innerHTML=lines.map(l=>`<div class="ln${l[1]?" done":""}"><div class="cb${l[1]?" x":""}">${l[1]?"✓":""}</div><span>${esc(l[0])}</span></div>`).join("")+`<div class="ln"><span>${esc(note)}</span></div>`;
+  const draw=()=>{
+    document.getElementById("prev").textContent=text(false);
+    const t=esc(text(false)).replace(esc(title),"<b>"+esc(title)+"</b>");
+    document.getElementById("dest").innerHTML=view==="wa"
+      ?`<div class="watop"><i>👤</i>Marta</div><div class="wa"><div class="bub">${t}<span class="h">10:42 ✓✓</span></div></div>`
+      :`<div class="top"><span class="ic">←</span><span class="sp">Redactar</span><span class="ic">➤</span></div><div class="mail"><div class="f">Para: <b>marta@ejemplo.com</b></div><div class="f">Asunto: <b>${esc(title)}</b></div><div class="body">${esc(text(false).split("\n").slice(1).join("\n"))}</div></div>`;
+  };
+  document.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{
+    mode=b.dataset.m;document.querySelectorAll(".opt").forEach(o=>o.classList.toggle("on",o===b));draw();}));
+  document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
+    view=b.dataset.v;document.querySelectorAll(".tab").forEach(o=>o.classList.toggle("on",o===b));draw();}));
+  draw();
+}
+</script>
+</body>
+</html>
