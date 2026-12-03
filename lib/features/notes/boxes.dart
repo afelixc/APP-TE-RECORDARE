@@ -435,3 +435,29 @@ String boxTitle(NoteBox n) {
   final first = n.firstLine;
   return first.isEmpty ? 'Sin título' : first;
 }
+
+/// Texto para mandar una nota por WhatsApp, mail, etc. (pedido del usuario):
+/// el título entre asteriscos (WhatsApp lo pone en negrita), lo tildado con
+/// ✅ y lo que falta con ⬜. Con [onlyPending] se dejan afuera las tildadas.
+String noteShareText(
+  String title,
+  List<NoteLine> lines, {
+  bool onlyPending = false,
+}) {
+  final out = <String>[];
+  final t = title.trim();
+  if (t.isNotEmpty) out.add('*$t*');
+  for (final l in lines) {
+    if (onlyPending && l.check == true) continue;
+    final text = l.upper ? l.text.toUpperCase() : l.text;
+    out.add(switch (l.check) {
+      true => '✅ $text',
+      false => '⬜ $text',
+      null => text,
+    });
+  }
+  while (out.isNotEmpty && out.last.trim().isEmpty) {
+    out.removeLast();
+  }
+  return '${out.join('\n')}\n\n— Enviado desde Alerta Ya';
+}

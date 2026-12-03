@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/sheets.dart';
 
@@ -91,6 +92,9 @@ class _NoteEditorState extends State<NoteEditor> {
   int _current = -1;
   _Pop? _pop;
   bool _fixing = false;
+
+  /// El orden de antes de tocar A-Z: tocarlo otra vez vuelve a ese orden.
+  List<_Line>? _beforeSort;
 
   @override
   void initState() {
@@ -287,8 +291,14 @@ class _NoteEditorState extends State<NoteEditor> {
       .trim();
 
   /// Ordena de la A a la Z cada lista de casillas: primero las que faltan,
-  /// después las tildadas (también de la A a la Z).
+  /// después las tildadas (también de la A a la Z). Tocarlo otra vez vuelve
+  /// al orden de antes (pedido del usuario).
   void _sortAlpha() {
+    if (_beforeSort != null) {
+      _unsort();
+      return;
+    }
+    _beforeSort = List.of(_lines);
     final out = <_Line>[];
     var i = 0;
     while (i < _lines.length) {
@@ -317,7 +327,32 @@ class _NoteEditorState extends State<NoteEditor> {
       _current = cur == null ? -1 : _lines.indexOf(cur);
     });
     _save();
-    toast(context, 'Ordenadas de la A a la Z');
+    toast(context, 'Ordenadas de la A a la Z. Tocá otra vez para volver');
+  }
+
+  /// Vuelve al orden que tenía antes de A-Z. Los renglones nuevos quedan
+  /// abajo del que tenían arriba; los borrados no vuelven.
+  void _unsort() {
+    final before = _beforeSort!;
+    final out = [for (final l in before) if (_lines.contains(l)) l];
+    for (var i = 0; i < _lines.length; i++) {
+      final l = _lines[i];
+      if (before.contains(l)) continue;
+      final prev = i == 0 ? -1 : out.indexOf(_lines[i - 1]);
+      out.insert(prev + 1, l);
+    }
+    final cur = _current >= 0 && _current < _lines.length
+        ? _lines[_current]
+        : null;
+    setState(() {
+      _beforeSort = null;
+      _lines
+        ..clear()
+        ..addAll(out);
+      _current = cur == null ? -1 : _lines.indexOf(cur);
+    });
+    _save();
+    toast(context, 'Volvió al orden de antes');
   }
 
   void _titleSubmitted() {
@@ -337,10 +372,11 @@ class _NoteEditorState extends State<NoteEditor> {
     if (_empty) widget.settings.deleteNoteBox(widget.note);
   }
 
-  /// El tacho despliega dos opciones (pedido del usuario): borrar solo las
-  /// tildadas (dos toques y Deshacer) o la nota entera (dos toques, cartel
-  /// Cancelar / Aceptar en el medio y Deshacer).
-  Future<void> _delete() async {
+  /// El engranaje (antes el tacho, pedido del usuario) despliega Compartir
+  /// y abajo las dos de borrar: solo las tildadas (dos toques y Deshacer) o
+  /// la nota entera (dos toques, cartel Cancelar / Aceptar en el medio y
+  /// Deshacer).
+  Future<void> _menu() async {
     final done = _lines.where((l) => l.style.check == true).length;
     final what = await showAppSheet<String>(
       context: context,
@@ -357,10 +393,22 @@ class _NoteEditorState extends State<NoteEditor> {
                 const Padding(
                   padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
                   child: Text(
-                    '¿Qué querés borrar?',
+                    'Nota',
                     style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
                   ),
                 ),
+                ListTile(
+                  key: const Key('note-share'),
+                  iconColor: appBlue,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  leading: const Icon(Icons.share),
+                  title: const Text('Compartir'),
+                  subtitle: const Text('Por WhatsApp, mail u otra app'),
+                  onTap: () => Navigator.pop(context, 'compartir'),
+                ),
+                const Divider(height: 16),
                 ListTile(
                   key: const Key('note-delete-checked'),
                   enabled: done > 0,
@@ -421,6 +469,10 @@ class _NoteEditorState extends State<NoteEditor> {
       },
     );
     if (!mounted || what == null) return;
+    if (what == 'compartir') {
+      await _share();
+      return;
+    }
     if (what == 'tildadas') {
       _deleteChecked();
       return;
@@ -450,6 +502,60 @@ class _NoteEditorState extends State<NoteEditor> {
         s.saveNoteBoxes();
       },
     );
+  }
+
+  /// Manda la nota como texto con el menú de Android. Si tiene casillas
+  /// tildadas pregunta si va entera o solo lo que falta.
+  Future<void> _share() async {
+    _save();
+    final lines = [for (final l in _lines) l.value];
+    var onlyPending = false;
+    if (lines.any((l) => l.check == true)) {
+      final pick = await showAppSheet<bool>(
+        context: context,
+        builder: (context) => Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  '¿Qué mando?',
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
+                ),
+              ),
+              ListTile(
+                key: const Key('share-all'),
+                iconColor: appBlue,
+                leading: const Icon(Icons.description_outlined),
+                title: const Text('La nota entera'),
+                subtitle: const Text('Con lo tildado y lo que falta'),
+                onTap: () => Navigator.pop(context, false),
+              ),
+              ListTile(
+                key: const Key('share-pending'),
+                iconColor: appBlue,
+                leading: const Icon(Icons.check_box_outline_blank),
+                title: const Text('Solo lo que falta'),
+                subtitle: const Text('Sin los renglones tildados'),
+                onTap: () => Navigator.pop(context, true),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (pick == null || !mounted) return;
+      onlyPending = pick;
+    }
+    final title = _title.text.trim();
+    final text = noteShareText(title, lines, onlyPending: onlyPending);
+    final ok = await shareText(text, title.isEmpty ? 'Nota' : title);
+    if (!ok && mounted) {
+      await Clipboard.setData(ClipboardData(text: text));
+      if (mounted) toast(context, 'No se pudo abrir. La copié: pegala donde quieras');
+    }
   }
 
   /// Saca los renglones tildados (se pueden volver a poner con Deshacer).
@@ -797,15 +903,24 @@ class _NoteEditorState extends State<NoteEditor> {
                     const KeepAwakeButton(buttonKey: Key('note-awake')),
                     IconButton(
                       key: const Key('note-sort'),
-                      tooltip: 'Ordenar de la A a la Z',
+                      tooltip: _beforeSort == null
+                          ? 'Ordenar de la A a la Z'
+                          : 'Volver al orden de antes',
+                      isSelected: _beforeSort != null,
+                      style: _beforeSort == null
+                          ? null
+                          : IconButton.styleFrom(
+                              backgroundColor: appBlue,
+                              foregroundColor: Colors.white,
+                            ),
                       icon: const Icon(Icons.sort_by_alpha),
                       onPressed: _sortAlpha,
                     ),
                     IconButton(
-                      key: const Key('note-delete'),
-                      tooltip: 'Borrar',
-                      icon: const Icon(Icons.delete),
-                      onPressed: _delete,
+                      key: const Key('note-gear'),
+                      tooltip: 'Compartir o borrar',
+                      icon: const Icon(Icons.settings),
+                      onPressed: _menu,
                     ),
                   ],
                 ),
@@ -918,3 +1033,24 @@ class _NoteEditorState extends State<NoteEditor> {
     );
   }
 }
+
+const _shareChannel = MethodChannel('recordame/compartir');
+
+/// Abre el menú de Android para mandar [text] (WhatsApp, mail…). Devuelve
+/// false si no se pudo. Las pruebas lo reemplazan con [shareTextForTest].
+Future<bool> shareText(String text, String subject) async {
+  final test = shareTextForTest;
+  if (test != null) return test(text, subject);
+  try {
+    final ok = await _shareChannel.invokeMethod<bool>('texto', {
+      'texto': text,
+      'asunto': subject,
+    });
+    return ok ?? false;
+  } catch (_) {
+    return false;
+  }
+}
+
+@visibleForTesting
+Future<bool> Function(String text, String subject)? shareTextForTest;

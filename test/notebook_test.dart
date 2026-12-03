@@ -382,7 +382,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('note-delete')));
+    await tester.tap(find.byKey(const Key('note-gear')));
     await tester.pumpAndSettle();
     expect(find.text('Borrar solo las tildadas (2)'), findsOneWidget);
     await tester.tap(find.byKey(const Key('note-delete-checked')));
@@ -399,6 +399,82 @@ void main() {
     await tester.tap(find.byKey(const Key('note-sort')));
     await tester.pumpAndSettle();
     expect(n.lines.map((l) => l.text), ['Pan', 'Leche', 'Queso']);
+  });
+
+  testWidgets('editor: A-Z ordena y otra vez vuelve al orden de antes', (
+    tester,
+  ) async {
+    final s = AppSettings(MemorySettingsStore(), MemoryKeyStore());
+    final n = NoteBox(
+      folder: false,
+      name: 'Súper',
+      lines: [
+        const NoteLine('Yerba', check: false),
+        const NoteLine('Pan', check: true),
+        const NoteLine('Leche', check: false),
+        const NoteLine('Azúcar', check: true),
+      ],
+    );
+    s.notes.add(n);
+    await tester.pumpWidget(
+      MaterialApp(home: Scaffold(body: NoteEditor(settings: s, note: n))),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('note-sort')));
+    await tester.pumpAndSettle();
+    expect(n.lines.map((l) => l.text), ['Leche', 'Yerba', 'Azúcar', 'Pan']);
+    await tester.tap(find.byKey(const Key('note-sort')));
+    await tester.pumpAndSettle();
+    expect(n.lines.map((l) => l.text), ['Yerba', 'Pan', 'Leche', 'Azúcar']);
+    // Y se puede volver a ordenar.
+    await tester.tap(find.byKey(const Key('note-sort')));
+    await tester.pumpAndSettle();
+    expect(n.lines.map((l) => l.text), ['Leche', 'Yerba', 'Azúcar', 'Pan']);
+  });
+
+  testWidgets('editor: engranaje → Compartir, entera o solo lo que falta', (
+    tester,
+  ) async {
+    final sent = <String>[];
+    shareTextForTest = (text, subject) async {
+      sent.add(text);
+      return true;
+    };
+    addTearDown(() => shareTextForTest = null);
+    final s = AppSettings(MemorySettingsStore(), MemoryKeyStore());
+    final n = NoteBox(
+      folder: false,
+      name: 'Compras',
+      lines: [
+        const NoteLine('Pan', check: true),
+        const NoteLine('Leche', check: false),
+        const NoteLine('Antes de las 19'),
+      ],
+    );
+    s.notes.add(n);
+    await tester.pumpWidget(
+      MaterialApp(home: Scaffold(body: NoteEditor(settings: s, note: n))),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('note-gear')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('note-delete-all')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('note-share')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('share-pending')));
+    await tester.pumpAndSettle();
+    expect(
+      sent.single,
+      '*Compras*\n⬜ Leche\nAntes de las 19\n\n— Enviado desde Alerta Ya',
+    );
+    await tester.tap(find.byKey(const Key('note-gear')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('note-share')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('share-all')));
+    await tester.pumpAndSettle();
+    expect(sent.last, startsWith('*Compras*\n✅ Pan\n⬜ Leche'));
+    expect(s.notes, [n]);
   });
 
   testWidgets('editor: borrar la nota entera: dos toques, Aceptar y Deshacer', (
@@ -429,7 +505,7 @@ void main() {
     );
     await tester.tap(find.text('abrir'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('note-delete')));
+    await tester.tap(find.byKey(const Key('note-gear')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('note-delete-all')));
     await tester.pumpAndSettle();
@@ -440,7 +516,7 @@ void main() {
     await tester.tap(find.byKey(const Key('folder-delete-cancel')));
     await tester.pumpAndSettle();
     expect(s.notes, [n]);
-    await tester.tap(find.byKey(const Key('note-delete')));
+    await tester.tap(find.byKey(const Key('note-gear')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('note-delete-all')));
     await tester.pumpAndSettle();

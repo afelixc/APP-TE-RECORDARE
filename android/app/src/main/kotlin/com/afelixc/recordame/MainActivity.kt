@@ -112,6 +112,26 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // Compartir una nota como texto (WhatsApp, mail…): menú de Android.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "recordame/compartir")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "texto" -> {
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, call.argument<String>("texto") ?: "")
+                            putExtra(Intent.EXTRA_SUBJECT, call.argument<String>("asunto") ?: "")
+                        }
+                        try {
+                            startActivity(Intent.createChooser(send, "Enviar la nota"))
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.success(false)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "recordame/icono")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

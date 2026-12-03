@@ -74,22 +74,38 @@ button:focus-visible{outline:3px solid var(--amar);outline-offset:2px}
 </head>
 <body>
 <h1>Notas: mandar una nota por WhatsApp, mail o lo que quieras</h1>
-<p class="intro">Así quedaría. Cada recuadro es un paso. La nota sale como <b>texto común</b>: la otra persona la lee aunque no tenga Alerta Ya. Tocá las opciones del paso 2 y las solapas del paso 4 para ver qué cambia.</p>
+<p class="intro">Así quedaría. Cada recuadro es un paso. La nota sale como <b>texto común</b>: la otra persona la lee aunque no tenga Alerta Ya. Tocá las opciones del paso 3 y las solapas del paso 5 para ver qué cambia.</p>
 
 <div class="row">
   <div class="step">
     <h2>1 · Adentro de la nota</h2>
-    <p>Arriba aparece un botón nuevo, <b>Enviar</b> (el azul). También va a estar en el engranaje de cada recuadro de Notas.</p>
+    <p>Arriba: lamparita, <b>A-Z</b> y el <b>engranaje</b> (en lugar del tacho). A-Z ordena; tocándolo otra vez vuelve a como estaba (mientras está ordenado se ve azul).</p>
     <div class="phone">
       <div class="top"><span class="ic">←</span><span class="sp">Compras del súper</span>
-        <span class="ic new" title="Enviar">⤴</span><span class="ic">A-Z</span><span class="ic">💡</span><span class="ic">🗑</span></div>
+        <span class="ic">💡</span><span class="ic">A-Z</span><span class="ic new" title="Engranaje">⚙</span></div>
       <div class="lines" id="note"></div>
     </div>
   </div>
 
   <div class="step">
-    <h2>2 · ¿Qué mando?</h2>
-    <p>Si la nota tiene casillas, pregunta si va entera o solo lo que falta. Sin casillas, pasa directo al paso 3.</p>
+    <h2>2 · El engranaje</h2>
+    <p>Arriba <b>Compartir</b> (el dibujito de los tres puntitos unidos), abajo los de borrar como siempre.</p>
+    <div class="phone">
+      <div class="top"><span class="ic">←</span><span class="sp">Compras del súper</span></div>
+      <div class="shade"></div>
+      <div class="sheet">
+        <div class="t">Nota</div>
+        <div class="opt on"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="color:var(--blue)"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" stroke="currentColor" stroke-width="2"/></svg><span>Compartir<small>Por WhatsApp, mail u otra app</small></span></div>
+        <hr style="border:0;border-top:1px solid var(--line);margin:2px 0;width:100%">
+        <div class="opt">🧹<span>Borrar solo las tildadas (2)</span></div>
+        <div class="opt" style="color:#D32F2F">🗑<span>Borrar la nota entera</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h2>3 · ¿Qué mando?</h2>
+    <p>Si la nota tiene casillas, pregunta si va entera o solo lo que falta. Sin casillas, pasa directo al paso 4.</p>
     <div class="phone">
       <div class="top"><span class="ic">←</span><span class="sp">Compras del súper</span></div>
       <div class="shade"></div>
@@ -103,7 +119,7 @@ button:focus-visible{outline:3px solid var(--amar);outline-offset:2px}
   </div>
 
   <div class="step">
-    <h2>3 · Elegís a dónde</h2>
+    <h2>4 · Elegís a dónde</h2>
     <p>Es el menú de Android de siempre: aparecen las apps que tengas (WhatsApp, Gmail, Mensajes, Telegram…).</p>
     <div class="phone">
       <div class="top"><span class="ic">←</span><span class="sp">Compras del súper</span></div>
@@ -126,7 +142,7 @@ button:focus-visible{outline:3px solid var(--amar);outline-offset:2px}
   </div>
 
   <div class="step">
-    <h2>4 · Lo que le llega</h2>
+    <h2>5 · Lo que le llega</h2>
     <p>En WhatsApp el título sale en negrita. Lo tildado lleva ✅ y lo que falta ⬜.</p>
     <div class="tabs"><button class="tab on" data-v="wa">WhatsApp</button><button class="tab" data-v="mail">Mail</button></div>
     <div class="phone" id="dest"></div>
@@ -162,8 +178,8 @@ button:focus-visible{outline:3px solid var(--amar);outline-offset:2px}
       ?`<div class="watop"><i>👤</i>Marta</div><div class="wa"><div class="bub">${t}<span class="h">10:42 ✓✓</span></div></div>`
       :`<div class="top"><span class="ic">←</span><span class="sp">Redactar</span><span class="ic">➤</span></div><div class="mail"><div class="f">Para: <b>marta@ejemplo.com</b></div><div class="f">Asunto: <b>${esc(title)}</b></div><div class="body">${esc(text(false).split("\n").slice(1).join("\n"))}</div></div>`;
   };
-  document.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{
-    mode=b.dataset.m;document.querySelectorAll(".opt").forEach(o=>o.classList.toggle("on",o===b));draw();}));
+  document.querySelectorAll(".opt[data-m]").forEach(b=>b.addEventListener("click",()=>{
+    mode=b.dataset.m;document.querySelectorAll(".opt[data-m]").forEach(o=>o.classList.toggle("on",o===b));draw();}));
   document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
     view=b.dataset.v;document.querySelectorAll(".tab").forEach(o=>o.classList.toggle("on",o===b));draw();}));
   draw();
