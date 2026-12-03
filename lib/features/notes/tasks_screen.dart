@@ -31,7 +31,6 @@ class _TasksScreenState extends State<TasksScreen> {
   String? _open;
   String? _editing;
   bool _sureDelete = false;
-  bool _sureFolder = false;
   bool _showDone = true;
   final _edit = TextEditingController();
 
@@ -58,7 +57,6 @@ class _TasksScreenState extends State<TasksScreen> {
     _search.clear();
     _open = null;
     _editing = null;
-    _sureFolder = false;
   });
 
   Future<void> _newFolder() async {
@@ -126,6 +124,122 @@ class _TasksScreenState extends State<TasksScreen> {
       },
     );
     return true;
+  }
+
+  /// El tacho de arriba de la carpeta (pedido del usuario): borrar de un
+  /// saque todas las completadas (dos toques y Deshacer) o la carpeta
+  /// entera (dos toques, el cartel del medio y Deshacer). Una por una se
+  /// sigue borrando desde el engranaje de cada tarea.
+  Future<void> _deleteMenu(TaskFolder f) async {
+    final done = _s.tasks.where((t) => t.folder == f.id && t.done).length;
+    final what = await showAppSheet<String>(
+      context: context,
+      builder: (context) {
+        var sureDone = false;
+        var sureAll = false;
+        return StatefulBuilder(
+          builder: (context, setSheet) => Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Text(
+                    '¿Qué querés borrar?',
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                SheetOption(
+                  key: const Key('task-delete-done'),
+                  enabled: done > 0,
+                  sure: sureDone,
+                  icon: Icons.playlist_remove,
+                  title: done == 0
+                      ? 'Borrar las completadas (no hay)'
+                      : sureDone
+                      ? '¿Seguro? Tocá otra vez para borrar $done'
+                      : 'Borrar las completadas ($done)',
+                  onTap: () {
+                    if (!sureDone) {
+                      setSheet(() {
+                        sureDone = true;
+                        sureAll = false;
+                      });
+                      return;
+                    }
+                    Navigator.pop(context, 'hechas');
+                  },
+                ),
+                SheetOption(
+                  key: const Key('task-delete-folder'),
+                  sure: sureAll,
+                  color: pendingRed,
+                  icon: Icons.delete,
+                  title: sureAll
+                      ? '¿Seguro? Tocá otra vez para borrarla'
+                      : 'Borrar la carpeta entera',
+                  onTap: () {
+                    if (!sureAll) {
+                      setSheet(() {
+                        sureAll = true;
+                        sureDone = false;
+                      });
+                      return;
+                    }
+                    Navigator.pop(context, 'carpeta');
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (!mounted || what == null) return;
+    if (what == 'hechas') {
+      await _deleteDone(f);
+      return;
+    }
+    if (await _deleteFolder(f) && mounted) _enter(null);
+  }
+
+  /// Borra todas las completadas de la carpeta, con un solo Deshacer. Sus
+  /// recordatorios se borran cuando se va el cartel.
+  Future<void> _deleteDone(TaskFolder f) async {
+    final gone = [
+      for (var i = 0; i < _s.tasks.length; i++)
+        if (_s.tasks[i].folder == f.id && _s.tasks[i].done) (i, _s.tasks[i]),
+    ];
+    if (gone.isEmpty) return;
+    setState(() {
+      for (final (_, t) in gone) {
+        _s.tasks.remove(t);
+      }
+      _open = null;
+      _sureDelete = false;
+    });
+    await _s.saveTasks();
+    if (!mounted) return;
+    final repo = _repo;
+    final n = gone.length;
+    undoToast(
+      context,
+      n == 1 ? 'Borrada 1 completada' : 'Borradas $n completadas',
+      onUndo: () {
+        for (final (i, t) in gone) {
+          _s.tasks.insert(i.clamp(0, _s.tasks.length), t);
+        }
+        _s.saveTasks();
+      },
+      onGone: () async {
+        for (final (_, t) in gone) {
+          final id = t.reminderId;
+          if (id != null) await _quiet(() => repo.delete(id));
+        }
+      },
+    );
   }
 
   Future<void> _gearFolder(TaskFolder f) async {
@@ -854,28 +968,9 @@ class _TasksScreenState extends State<TasksScreen> {
                       ),
                       IconButton(
                         key: const Key('task-folder-delete'),
-                        tooltip: 'Borrar carpeta',
-                        style: _sureFolder
-                            ? IconButton.styleFrom(
-                                backgroundColor: pendingRed,
-                                foregroundColor: Colors.white,
-                              )
-                            : null,
+                        tooltip: 'Borrar',
                         icon: const Icon(Icons.delete),
-                        onPressed: () {
-                          if (!_sureFolder) {
-                            setState(() => _sureFolder = true);
-                            toast(
-                              context,
-                              'Tocá otra vez para borrar «${folder.name}» con todo lo de adentro',
-                            );
-                            return;
-                          }
-                          setState(() => _sureFolder = false);
-                          _deleteFolder(folder).then((done) {
-                            if (done && mounted) _enter(null);
-                          });
-                        },
+                        onPressed: () => _deleteMenu(folder),
                       ),
                     ],
                   ),

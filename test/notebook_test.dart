@@ -602,7 +602,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('task-folder-delete')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('task-folder-delete')));
+    await tester.tap(find.byKey(const Key('task-delete-folder')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('task-delete-folder')));
     await tester.pumpAndSettle();
     expect(find.textContaining('adentro tenés 2 tareas'), findsOneWidget);
     await tester.tap(find.byKey(const Key('folder-delete-cancel')));
@@ -610,7 +612,9 @@ void main() {
     expect(s.taskFolders.length, 1);
     await tester.tap(find.byKey(const Key('task-folder-delete')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('task-folder-delete')));
+    await tester.tap(find.byKey(const Key('task-delete-folder')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('task-delete-folder')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('folder-delete-ok')));
     await tester.pumpAndSettle();
@@ -620,6 +624,91 @@ void main() {
     await tester.pumpAndSettle();
     expect(s.taskFolders.single.name, 'Casa');
     expect(s.tasks.map((t) => t.name), ['Pintar', 'Barrer']);
+  });
+
+  testWidgets('Tareas: borrar todas las completadas de un saque y deshacer', (
+    tester,
+  ) async {
+    final s = AppSettings(MemorySettingsStore(), MemoryKeyStore());
+    final f = TaskFolder(name: 'Casa');
+    s.taskFolders.add(f);
+    await s.addTasks(f, ['Pintar', 'Barrer', 'Lavar', 'Planchar']);
+    s.tasks[1].done = true;
+    s.tasks[3].done = true;
+    final repo = MemoryReminderRepository();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TasksScreen(settings: s, reminders: repo),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Casa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('task-folder-delete')));
+    await tester.pumpAndSettle();
+    expect(find.text('Borrar las completadas (2)'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('task-delete-done')));
+    await tester.pumpAndSettle();
+    expect(s.tasks.length, 4);
+    await tester.tap(find.byKey(const Key('task-delete-done')));
+    await tester.pumpAndSettle();
+    expect(s.tasks.map((t) => t.name), ['Pintar', 'Lavar']);
+    expect(s.taskFolders.single.name, 'Casa');
+    await tester.tap(find.text('Deshacer'));
+    await tester.pumpAndSettle();
+    expect(s.tasks.map((t) => t.name), [
+      'Pintar',
+      'Barrer',
+      'Lavar',
+      'Planchar',
+    ]);
+  });
+
+  testWidgets('hojas de compartir y borrar: cada opción en un renglón', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360 * 3, 780 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final s = AppSettings(MemorySettingsStore(), MemoryKeyStore());
+    final n = NoteBox(
+      folder: false,
+      name: 'Material',
+      lines: [const NoteLine('500 kg')],
+    );
+    s.notes.add(n);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(1.3)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: NoteEditor(settings: s, note: n),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('note-gear')));
+    await tester.pumpAndSettle();
+    for (final t in [
+      'Compartir',
+      'Por WhatsApp, mail u otra app',
+      'Borrar solo las tildadas (no hay)',
+      'Borrar la nota entera',
+    ]) {
+      final box = tester.renderObject<RenderParagraph>(find.text(t));
+      expect(box.didExceedMaxLines, false, reason: t);
+      expect(
+        box.size.height,
+        lessThan(box.text.style!.fontSize! * 1.3 * 1.6),
+        reason: t,
+      );
+    }
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Tareas: carpeta, agregar, archivar, volver y borrar', (

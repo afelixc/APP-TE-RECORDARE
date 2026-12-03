@@ -400,35 +400,24 @@ class _NoteEditorState extends State<NoteEditor> {
                     style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
                   ),
                 ),
-                ListTile(
+                SheetOption(
                   key: const Key('note-share'),
-                  iconColor: appBlue,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  leading: const Icon(Icons.share),
-                  title: const Text('Compartir'),
-                  subtitle: const Text('Por WhatsApp, mail u otra app'),
+                  icon: Icons.share,
+                  title: 'Compartir',
+                  subtitle: 'Por WhatsApp, mail u otra app',
                   onTap: () => Navigator.pop(context, 'compartir'),
                 ),
-                const Divider(height: 16),
-                ListTile(
+                const Divider(height: 12),
+                SheetOption(
                   key: const Key('note-delete-checked'),
                   enabled: done > 0,
-                  tileColor: sureChecked ? pendingRed : null,
-                  textColor: sureChecked ? Colors.white : null,
-                  iconColor: sureChecked ? Colors.white : appBlue,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  leading: const Icon(Icons.playlist_remove),
-                  title: Text(
-                    done == 0
-                        ? 'Borrar solo las tildadas (no hay)'
-                        : sureChecked
-                        ? '¿Seguro? Tocá otra vez para borrar $done'
-                        : 'Borrar solo las tildadas ($done)',
-                  ),
+                  sure: sureChecked,
+                  icon: Icons.playlist_remove,
+                  title: done == 0
+                      ? 'Borrar solo las tildadas (no hay)'
+                      : sureChecked
+                      ? '¿Seguro? Tocá otra vez para borrar $done'
+                      : 'Borrar solo las tildadas ($done)',
                   onTap: () {
                     if (!sureChecked) {
                       setSheet(() {
@@ -440,20 +429,14 @@ class _NoteEditorState extends State<NoteEditor> {
                     Navigator.pop(context, 'tildadas');
                   },
                 ),
-                ListTile(
+                SheetOption(
                   key: const Key('note-delete-all'),
-                  tileColor: sure ? pendingRed : null,
-                  textColor: sure ? Colors.white : null,
-                  iconColor: sure ? Colors.white : pendingRed,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  leading: const Icon(Icons.delete),
-                  title: Text(
-                    sure
-                        ? '¿Seguro que querés borrarla? Tocá otra vez'
-                        : 'Borrar la nota entera',
-                  ),
+                  sure: sure,
+                  color: pendingRed,
+                  icon: Icons.delete,
+                  title: sure
+                      ? '¿Seguro? Tocá otra vez para borrarla'
+                      : 'Borrar la nota entera',
                   onTap: () {
                     if (!sure) {
                       setSheet(() {
@@ -529,20 +512,18 @@ class _NoteEditorState extends State<NoteEditor> {
                   style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
                 ),
               ),
-              ListTile(
+              SheetOption(
                 key: const Key('share-all'),
-                iconColor: appBlue,
-                leading: const Icon(Icons.description_outlined),
-                title: const Text('La nota entera'),
-                subtitle: const Text('Con lo tildado y lo que falta'),
+                icon: Icons.description_outlined,
+                title: 'La nota entera',
+                subtitle: 'Con lo tildado y lo que falta',
                 onTap: () => Navigator.pop(context, false),
               ),
-              ListTile(
+              SheetOption(
                 key: const Key('share-pending'),
-                iconColor: appBlue,
-                leading: const Icon(Icons.check_box_outline_blank),
-                title: const Text('Solo lo que falta'),
-                subtitle: const Text('Sin los renglones tildados'),
+                icon: Icons.check_box_outline_blank,
+                title: 'Solo lo que falta',
+                subtitle: 'Sin los renglones tildados',
                 onTap: () => Navigator.pop(context, true),
               ),
             ],

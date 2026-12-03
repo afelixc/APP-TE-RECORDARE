@@ -1139,3 +1139,90 @@ Future<bool> confirmDelete(
   );
   return yes ?? false;
 }
+
+/// Una opción de las hojas de borrar / compartir (pedido del usuario): el
+/// título en un solo renglón (se achica si no entra) y, si hay, una
+/// explicación chica también en un renglón. Con [sure] se pone roja (el
+/// primer toque de los dos para borrar).
+class SheetOption extends StatelessWidget {
+  const SheetOption({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.color = appBlue,
+    this.sure = false,
+    this.enabled = true,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Color color;
+  final bool sure;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final fg = sure
+        ? Colors.white
+        : enabled
+        ? scheme.onSurface
+        : scheme.onSurface.withValues(alpha: 0.4);
+    Widget line(String t, double size, {Color? c}) => FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(
+        t,
+        maxLines: 1,
+        softWrap: false,
+        style: TextStyle(fontSize: size, color: c ?? fg),
+      ),
+    );
+    return Material(
+      color: sure ? pendingRed : Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: enabled ? onTap : null,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            child: Row(
+              children: [
+                Icon(
+                  icon,
+                  color: sure
+                      ? Colors.white
+                      : enabled
+                      ? color
+                      : scheme.onSurface.withValues(alpha: 0.4),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      line(title, 17),
+                      if (subtitle != null)
+                        line(
+                          subtitle!,
+                          13,
+                          c: sure ? Colors.white : scheme.onSurfaceVariant,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
