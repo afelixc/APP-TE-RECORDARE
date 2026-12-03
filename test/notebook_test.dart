@@ -417,7 +417,11 @@ void main() {
     );
     s.notes.add(n);
     await tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: NoteEditor(settings: s, note: n))),
+      MaterialApp(
+        home: Scaffold(
+          body: NoteEditor(settings: s, note: n),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('note-sort')));
@@ -453,7 +457,11 @@ void main() {
     );
     s.notes.add(n);
     await tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: NoteEditor(settings: s, note: n))),
+      MaterialApp(
+        home: Scaffold(
+          body: NoteEditor(settings: s, note: n),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('note-gear')));

@@ -334,7 +334,10 @@ class _NoteEditorState extends State<NoteEditor> {
   /// abajo del que tenían arriba; los borrados no vuelven.
   void _unsort() {
     final before = _beforeSort!;
-    final out = [for (final l in before) if (_lines.contains(l)) l];
+    final out = [
+      for (final l in before)
+        if (_lines.contains(l)) l,
+    ];
     for (var i = 0; i < _lines.length; i++) {
       final l = _lines[i];
       if (before.contains(l)) continue;
@@ -554,7 +557,9 @@ class _NoteEditorState extends State<NoteEditor> {
     final ok = await shareText(text, title.isEmpty ? 'Nota' : title);
     if (!ok && mounted) {
       await Clipboard.setData(ClipboardData(text: text));
-      if (mounted) toast(context, 'No se pudo abrir. La copié: pegala donde quieras');
+      if (mounted) {
+        toast(context, 'No se pudo abrir. La copié: pegala donde quieras');
+      }
     }
   }
 
