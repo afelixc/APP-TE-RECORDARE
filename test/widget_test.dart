@@ -40,6 +40,27 @@ void main() {
     }
   });
 
+  testWidgets('Modo de uso: se puede pasar a Con IA', (tester) async {
+    final settings = AppSettings(MemorySettingsStore(), MemoryKeyStore());
+    await tester.pumpWidget(
+      RecordameApp(reminders: MemoryReminderRepository(), settings: settings),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('top-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Configuración'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Modo de uso'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('mode-ai')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('mode-ai')));
+    await tester.pumpAndSettle();
+    expect(settings.mode, UsageMode.ai);
+    await tester.tap(find.byKey(const Key('mode-free')));
+    await tester.pumpAndSettle();
+    expect(settings.mode, UsageMode.free);
+  });
+
   testWidgets('el menú ⋮ abre Configuración (con Chat completo) y Ejemplos', (
     tester,
   ) async {

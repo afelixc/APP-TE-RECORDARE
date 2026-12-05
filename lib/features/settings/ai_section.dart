@@ -70,6 +70,12 @@ class _AiSectionState extends State<AiSection> {
     _key.clear();
     FocusManager.instance.primaryFocus?.unfocus();
     await _test();
+    // Si la clave anda y estaba en "Gratis", queda prendida la IA (si no,
+    // cargar la clave no alcanzaba y parecía que no funcionaba).
+    if (_keyWorks == true && _settings.mode == UsageMode.free) {
+      await _settings.setMode(UsageMode.ai);
+      if (mounted) _snack('Clave válida ✓ · Quedó prendida la IA.');
+    }
   }
 
   /// Prueba la clave pidiendo la lista de modelos (no gasta saldo).

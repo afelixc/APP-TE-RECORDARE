@@ -375,24 +375,63 @@ class _ModePage extends StatelessWidget {
         listenable: settings,
         builder: (context, _) => ModesHelpView(
           header: [
-            const SizedBox(height: 16),
-            SegmentedButton<UsageMode>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(
-                  value: UsageMode.free,
-                  label: Text('Gratis (manual)'),
-                  icon: Icon(Icons.edit_note),
-                ),
-                ButtonSegment(
-                  value: UsageMode.ai,
-                  label: Text('Con IA'),
-                  icon: Icon(Icons.auto_awesome),
-                ),
-              ],
-              selected: {settings.mode},
-              onSelectionChanged: (s) => settings.setMode(s.first),
+            const SizedBox(height: 12),
+            // Uno abajo del otro: con letra grande siempre se ven los dos.
+            RadioGroup<UsageMode>(
+              groupValue: settings.mode,
+              onChanged: (m) {
+                if (m != null) settings.setMode(m);
+              },
+              child: Column(
+                children: [
+                  for (final (mode, title, detail, icon) in const [
+                    (
+                      UsageMode.free,
+                      'Gratis (manual)',
+                      'Cargás cada recordatorio con el formulario.',
+                      Icons.edit_note,
+                    ),
+                    (
+                      UsageMode.ai,
+                      'Con IA',
+                      'Le escribís o le hablás normal. Necesita la clave.',
+                      Icons.auto_awesome,
+                    ),
+                  ])
+                    Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: BorderSide(
+                          color: settings.mode == mode
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.outlineVariant,
+                          width: settings.mode == mode ? 2 : 1,
+                        ),
+                      ),
+                      child: RadioListTile<UsageMode>(
+                        key: Key('mode-${mode.name}'),
+                        value: mode,
+                        secondary: Icon(icon),
+                        title: Text(
+                          title,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Text(detail),
+                      ),
+                    ),
+                ],
+              ),
             ),
+            if (settings.mode == UsageMode.ai &&
+                !settings.hasKey(settings.providerId))
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  'Falta cargar la clave: Configuración → Inteligencia artificial.',
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
             const SizedBox(height: 16),
           ],
         ),

@@ -75,6 +75,9 @@ class ModesHelpView extends StatelessWidget {
       controller: scroll,
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
       children: [
+        // El selector de modo (en Configuración → Modo de uso). Antes no se
+        // mostraba y no había forma de pasar a "Con IA".
+        ...header,
         Text('Dos formas de usar Alerta Ya', style: theme.textTheme.titleLarge),
         h('Gratis'),
         p(
