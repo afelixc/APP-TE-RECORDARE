@@ -104,6 +104,12 @@ void main() {
 
     await tester.tap(find.text('Listado'));
     await tester.pumpAndSettle();
+    // Cerca de la medianoche la hora que viene por defecto cae mañana y no
+    // está en "Hoy": se mira en Pendientes › Todos.
+    if (find.text('Lavar el auto').evaluate().isEmpty) {
+      await tester.tap(find.textContaining('Todos ('));
+      await tester.pumpAndSettle();
+    }
     expect(find.text('Lavar el auto'), findsOneWidget);
   });
 
