@@ -7,6 +7,7 @@ import '../../core/settings.dart';
 import '../ai/ai_providers.dart';
 import '../chat/ai_chat.dart' show ChatHistoryView;
 import '../help/modes_help.dart';
+import '../update/update_prompt.dart';
 import 'ai_section.dart';
 import 'backup_section.dart';
 import 'calendar_section.dart';
@@ -137,6 +138,13 @@ class SettingsScreen extends StatelessWidget {
                   child: CalendarSection(sync: scope.calendar!),
                 ),
               ),
+            SettingsMenuItem(
+              key: const Key('check-update'),
+              icon: Icons.system_update,
+              title: 'Buscar actualización',
+              subtitle: 'Ver si hay una versión nueva de Alerta Ya',
+              onTap: () => checkForUpdateNow(context),
+            ),
             const SizedBox(height: 16),
             const _VersionFooter(),
           ],
