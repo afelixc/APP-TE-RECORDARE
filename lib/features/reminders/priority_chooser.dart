@@ -96,7 +96,7 @@ class PriorityChooser extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'Sonar aunque esté en silencio',
+                    'Sonar aunque esté en silencio/vibrador',
                     maxLines: 1,
                     softWrap: false,
                     style: theme.textTheme.bodySmall?.copyWith(fontSize: 13),

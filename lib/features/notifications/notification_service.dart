@@ -280,7 +280,7 @@ class NotificationService implements ReminderScheduler {
   AndroidNotificationChannel _loud(AndroidNotificationChannel c) =>
       AndroidNotificationChannel(
         '${c.id}_fuerte',
-        '${c.name} (aunque esté en silencio)',
+        '${c.name} (aunque esté en silencio/vibrador)',
         description: c.description,
         importance: Importance.max,
         sound: c.sound,
